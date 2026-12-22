@@ -10,7 +10,6 @@ pipeline {
         stage('Validate Source') {
             steps {
                 sh '''
-                    echo "Checking project files..."
                     test -f app.py
                     test -f wsgi.py
                     test -f Dockerfile
@@ -27,14 +26,34 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Application') {
+            steps {
+                sh '''
+                    tar --exclude=.git -cf - . | tar -xf - -C /opt/ic-management/app
+
+                    docker compose \
+                      --project-name ic-management \
+                      --env-file /opt/ic-management/.env \
+                      -f /opt/ic-management/app/compose.yaml \
+                      up -d --build
+
+                    docker compose \
+                      --project-name ic-management \
+                      --env-file /opt/ic-management/.env \
+                      -f /opt/ic-management/app/compose.yaml \
+                      ps
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo 'CI Pipeline completed successfully.'
+            echo 'CI/CD Pipeline completed successfully.'
         }
         failure {
-            echo 'CI Pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
