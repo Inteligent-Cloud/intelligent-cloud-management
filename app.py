@@ -51,7 +51,7 @@ class Error(Exception):
 def now(): return int(time.time())
 def iso(): return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
 def validate_password(s):
- if not isinstance(s,str) or not 12<=len(s)<=128: raise Error(400,'Password must have 12–128 characters.')
+ if not isinstance(s,str) or not 8<=len(s)<=128: raise Error(400,'Password must have 8–128 characters.')
 def password_hash(p):
  validate_password(p);salt=secrets.token_hex(16)
  return salt+':'+hashlib.scrypt(p.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1,dklen=32).hex()
@@ -92,6 +92,8 @@ SCHEMA=[
 """CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),csrf TEXT NOT NULL,expires BIGINT NOT NULL)""",
 """CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,category TEXT NOT NULL,unit TEXT NOT NULL,title TEXT NOT NULL,status TEXT NOT NULL,due TEXT NOT NULL,owner_id TEXT NOT NULL REFERENCES users(id),assigned_id TEXT REFERENCES users(id),payload TEXT NOT NULL,created TEXT NOT NULL,updated TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1)""",
 """CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,entity TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL)""",
+"""CREATE TABLE IF NOT EXISTS personal_meetings(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL REFERENCES users(id),title TEXT NOT NULL,meeting_date TEXT NOT NULL,meeting_time TEXT NOT NULL,location TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
+"""CREATE INDEX IF NOT EXISTS personal_meetings_owner_date ON personal_meetings(owner_id,meeting_date,meeting_time)""",
 """CREATE INDEX IF NOT EXISTS records_unit_category ON records(unit,category)""",
 """CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)""",
 """CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,count INTEGER NOT NULL)"""
@@ -247,6 +249,60 @@ def handle(d,e):
   people=d.all('SELECT id,name,unit,role,active FROM users WHERE active=1')
   if u['role'] not in {'ceo','deputy'}:people=[p for p in people if p['unit']==u['unit'] and p['role']!='ceo' or p['id']==u['id']]
   return response(200,people)
+
+ if path=='/api/my-meetings' or path.startswith('/api/my-meetings/'):
+  if u['role'] not in {'ceo','deputy','sales_manager','cloud_manager'}:
+   raise Error(403,'Managers only.')
+  if path=='/api/my-meetings' and method=='GET':
+   rows=d.all('SELECT * FROM personal_meetings WHERE owner_id=? ORDER BY meeting_date,meeting_time',(u['id'],))
+   return response(200,rows)
+  if path=='/api/my-meetings' and method=='POST':
+   b=body(e)
+   title=strfield(b.get('title',''),120)
+   meeting_date=strfield(b.get('meeting_date',''),10)
+   meeting_time=strfield(b.get('meeting_time',''),5)
+   location=strfield(b.get('location',''),160)
+   notes=strfield(b.get('notes',''),2000)
+   try:
+    md=datetime.date.fromisoformat(meeting_date)
+    mt=datetime.time.fromisoformat(meeting_time)
+    if md.isoformat()!=meeting_date or mt.strftime('%H:%M')!=meeting_time: raise ValueError()
+   except ValueError:
+    raise Error(400,'Enter a valid meeting date and time.')
+   current_dt=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
+   if datetime.datetime.combine(md,mt,tzinfo=current_dt.tzinfo)<=current_dt:
+    raise Error(400,'Meeting must be scheduled in the future.')
+   mid=str(uuid.uuid4());stamp=iso()
+   d.q('INSERT INTO personal_meetings(id,owner_id,title,meeting_date,meeting_time,location,notes,created,updated) VALUES(?,?,?,?,?,?,?,?,?)',(mid,u['id'],title,meeting_date,meeting_time,location,notes,stamp,stamp))
+   audit(d,u,'personal_meeting_create',mid,title)
+   return response(201,{'id':mid})
+  if path.startswith('/api/my-meetings/') and method in {'PUT','DELETE'}:
+   mid=path.rsplit('/',1)[-1]
+   old=d.one('SELECT * FROM personal_meetings WHERE id=? AND owner_id=?',(mid,u['id']))
+   if not old: raise Error(404,'Meeting not found.')
+   if method=='DELETE':
+    d.q('DELETE FROM personal_meetings WHERE id=? AND owner_id=?',(mid,u['id']))
+    audit(d,u,'personal_meeting_delete',mid,old['title'])
+    return response(200,{'ok':True})
+   b=body(e)
+   title=strfield(b.get('title',old['title']),120)
+   meeting_date=strfield(b.get('meeting_date',old['meeting_date']),10)
+   meeting_time=strfield(b.get('meeting_time',old['meeting_time']),5)
+   location=strfield(b.get('location',old['location']),160)
+   notes=strfield(b.get('notes',old['notes']),2000)
+   try:
+    md=datetime.date.fromisoformat(meeting_date)
+    mt=datetime.time.fromisoformat(meeting_time)
+    if md.isoformat()!=meeting_date or mt.strftime('%H:%M')!=meeting_time: raise ValueError()
+   except ValueError:
+    raise Error(400,'Enter a valid meeting date and time.')
+   current_dt=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
+   if datetime.datetime.combine(md,mt,tzinfo=current_dt.tzinfo)<=current_dt:
+    raise Error(400,'Meeting must be scheduled in the future.')
+   d.q('UPDATE personal_meetings SET title=?,meeting_date=?,meeting_time=?,location=?,notes=?,updated=? WHERE id=? AND owner_id=?',(title,meeting_date,meeting_time,location,notes,iso(),mid,u['id']))
+   audit(d,u,'personal_meeting_update',mid,title)
+   return response(200,{'ok':True})
+  raise Error(405,'Method not allowed.')
  if path=='/api/users' and method=='GET':
   if u['role']!='ceo':raise Error(403,'CEO only.')
   return response(200,[public_user(x) for x in d.all('SELECT * FROM users ORDER BY username')])
@@ -261,12 +317,23 @@ def handle(d,e):
   if u['role']!='ceo':raise Error(403,'CEO only.')
   rid=path.rsplit('/',1)[-1];other=d.one('SELECT * FROM users WHERE id=?',(rid,));b=body(e)
   if not other or other['role']=='ceo':raise Error(403,'Cannot modify this account.')
+  if any(k in b for k in ('name','username','role','unit')):
+   username=strfield(b.get('username',other['username']),60).lower()
+   name=strfield(b.get('name',other['name']),100)
+   role=b.get('role',other['role']);unit=b.get('unit',other['unit'])
+   if not re.fullmatch('[a-z0-9_.-]{3,60}',username) or not name or role not in ROLES or role=='ceo' or unit not in UNITS:
+    raise Error(400,'Invalid account information.')
+   if role in MANAGER and unit!=MANAGER[role] or role=='sales_employee' and unit!=UNITS[1] or role=='cloud_engineer' and unit!=UNITS[2]:
+    raise Error(400,'Role must match department.')
+   duplicate=d.one('SELECT id FROM users WHERE username=? AND id<>?',(username,rid))
+   if duplicate:raise Error(409,'Username already exists.')
+   d.q('UPDATE users SET username=?,name=?,role=?,unit=? WHERE id=?',(username,name,role,unit,rid))
   if 'active' in b:
    if not isinstance(b['active'],bool):raise Error(400,'Invalid active state.')
    d.q('UPDATE users SET active=? WHERE id=?',(int(b['active']),rid))
   if b.get('password'):
    d.q('UPDATE users SET password=?,must_change=1 WHERE id=?',(password_hash(b['password']),rid))
-  d.q('DELETE FROM sessions WHERE user_id=?',(rid,));audit(d,u,'user_manage',rid);return response(200,{'ok':True})
+  d.q('DELETE FROM sessions WHERE user_id=?',(rid,));audit(d,u,'user_manage',rid,'Account updated');return response(200,{'ok':True})
  if path=='/api/audit' and method=='GET':
   if u['role']!='ceo':raise Error(403,'CEO only.')
   return response(200,d.all('SELECT audit.*,users.name AS actor FROM audit LEFT JOIN users ON users.id=audit.actor_id ORDER BY created DESC LIMIT 500'))
