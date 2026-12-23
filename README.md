@@ -6,7 +6,7 @@ The CEO and employees use different dashboards, stored in one shared database. T
 
 ## Features
 - CEO My Day: due and overdue actions, seven-day view, decision queue, routine checklist, company executive dashboard and department filters.
-- Employee My Day: personal tasks, due dates, upcoming activities, assigned records and approval requests; different navigation and visual theme.
+- Employee My Work: assigned tasks with progress, notes, Done and Needs review actions, assigned records and approval requests. Staff cannot create tasks.
 - Role-based modules: sales pipeline, customers, projects, finance, collections/payables, contract renewals, KPIs, targets, risks, meetings, tasks, and approvals.
 - CEO user administration: create staff accounts, deactivate/reactivate, reset temporary passwords.
 - Server-side permission checks, password hashing, session expiry, CSRF protection, login rate limits, record version checks, audit log and CSV export.
@@ -35,7 +35,7 @@ The application binds to 127.0.0.1:8080 on the Linux server. PostgreSQL is on th
 ## Office access and HTTPS
 Configure an internal DNS record (for example ceo.office.example, replace with your organization's actual hostname) pointing to the server. Set up an existing trusted HTTPS reverse proxy on the server using your organization's certificate and private key. A sample Nginx server block is in nginx.example.conf; replace the hostname and both certificate paths before enabling it. Ask your administrator to restrict inbound HTTPS to the office network or authenticated VPN. Do not expose port 8080 or the database publicly. A remote employee should use the company VPN, or a separately reviewed zero-trust access solution. Do not open the raw HTTP port for office users.
 
-Once HTTPS is configured, users open the same company URL. Server-side authorization determines which UI is displayed; the CEO uses the dark executive navigation and employees use a light task-focused interface. No extra desktop installer is needed.
+Once HTTPS is configured, users open the same company URL. Server-side authorization determines which UI is displayed; all roles use one light theme: a management dashboard for managers and a simpler task-focused workspace for staff. No extra desktop installer is needed.
 
 ## User roles and access
 - CEO: all modules and units, financial reports, approvals, employee account administration, records deletion, audit log.
@@ -46,6 +46,7 @@ Once HTTPS is configured, users open the same company URL. Server-side authoriza
 - Cloud engineer: own or assigned operations and technical work; assigned cross-unit tasks and approval requests.
 - Accountant: finance/collections/contracts across units and permitted corporate work; no CEO account management.
 - Employee: own/assigned tasks, meeting records, risks and approval requests.
+- Only CEO, deputy, sales manager and cloud manager may create tasks. The API returns HTTP 403 to every other role (including accountant).
 - CEO only may approve/reject executive approval requests. A manager may mark tasks Approved. An employee can submit for review using Needs review.
 - Operational status and financial records use separate categories. Confidential CEO records should be kept in the Corporate unit and not assigned to employees.
 - Account deactivation and password reset revoke all sessions. The app logs login, record creation/update/deletion, and user administration actions. The audit log is not tamper-proof against database administrators.
