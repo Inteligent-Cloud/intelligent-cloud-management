@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const UNITS=['Corporate','Hardware & Software','Cloud Services'], roles=['deputy','sales_manager','cloud_manager','sales_employee','cloud_engineer','accountant','employee'], labels={day:'Dashboard',overview:'Executive overview',agenda:'Tasks & assignments',approvals:'Approvals',finance:'Finance',collections:'Collections & payables',sales:'Sales pipeline',customers:'Customers',operations:'Operations',contracts:'Contracts & renewals',people:'Employee KPIs',targets:'Business targets',risks:'Risks & issues',meetings:'Meeting minutes',users:'User administration',audit:'Activity log',password:'Change password'};
 const statuses={agenda:['Open','In progress','Done','Needs review','Approved'],approvals:['Pending','Approved','Rejected'],finance:['Recorded','Outstanding','Collected','Paid'],collections:['Open','Partially settled','Settled','Disputed'],sales:['Lead','Assessment','Proposal','Negotiation','Won','Lost'],customers:['Prospect','Active','Inactive'],operations:['Not started','In progress','At risk','Complete'],contracts:['Active','Renewal pending','Expired','Closed'],people:['Active','Completed','Deferred'],targets:['Active','Completed','Deferred'],risks:['Open','Mitigating','Resolved'],meetings:['Scheduled','Actions pending','Closed']};
-const specifics={agenda:[['kind','Category',['CEO task','Meeting','Follow-up','Financial review','Sales review','Operations review','General task']],['priority','Priority',['High','Medium','Low']]],approvals:[['amount','Amount (SAR)','number']],finance:[['type','Type',['Revenue','Cost','Cash balance','Receivable']],['amount','Amount (SAR)','number']],collections:[['type','Direction',['Customer receivable','Supplier payable']],['company','Customer / supplier','text'],['amount','Invoice amount (SAR)','number'],['paid','Amount settled (SAR)','number']],sales:[['amount','Contract value (SAR)','number'],['mrr','Monthly recurring revenue (SAR)','number']],customers:[['contact','Contact person','text'],['phone','Phone','tel'],['email','Email','email']],operations:[],contracts:[['company','Customer / supplier','text'],['amount','Contract value (SAR)','number']],people:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],targets:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],risks:[['priority','Severity',['High','Medium','Low']]],meetings:[]};
+const specifics={agenda:[['kind','Category',['CEO task','Meeting','Follow-up','Financial review','Sales review','Operations review','General task']],['priority','Priority',['High','Medium','Low']]],approvals:[['amount','Amount (SAR)','number']],finance:[['type','Type',['Revenue','Cost','Cash balance','Receivable']],['amount','Amount (SAR)','number']],collections:[['type','Direction',['Customer receivable','Supplier payable']],['company','Customer / supplier','text'],['amount','Invoice amount (SAR)','number'],['paid','Amount settled (SAR)','number']],sales:[['amount','Contract value (SAR)','number'],['mrr','Monthly recurring revenue (SAR)','number']],customers:[['contact','Contact person','text'],['phone','Phone','tel'],['email','Email','email']],operations:[],contracts:[['company','Customer / supplier','text'],['amount','Contract value (SAR)','number']],people:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],targets:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],risks:[['priority','Severity',['High','Medium','Low']]],meetings:[['time','Meeting time','time']]};
 const roleLabel=r=>r==='sales_employee'?'Sales Executive':r.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace('Ceo','CEO'), today=()=>{let x=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return x.year+'-'+x.month+'-'+x.day}, addDays=(d,n)=>{let x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const niceDate=(d,opts={day:'numeric',month:'short',year:'numeric'})=>d?new Date(d.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-GB',{...opts,timeZone:'UTC'}):'—';
 let me=null,csrf='',categories=[],records=[],directory=[],personalMeetings=[],page='day',scope='All units',day=today(),edit=null,userRows=[],auditRows=[],refreshTimer=null,toastTimer=null,busy=false,loadError='',menuOpen=false,ui={q:'',status:'',priority:'',assignee:''};
@@ -46,6 +46,15 @@ async function navigate(p,tab=''){page=p;resetFilters(tab);menuOpen=false;loadEr
 function start(){$('root').innerHTML='<div class="boot"><span class="spinner"></span>Loading workspace…</div>';boot().catch(e=>{if(e.status===401)loginView();else errorView(e.message)})}
 
 /* ---------- Pages ---------- */
+function meetingPanel(){
+ const rows=selected().filter(x=>x.category==='meetings'&&x.due===day)
+  .sort((a,b)=>(a.payload.time||'').localeCompare(b.payload.time||''));
+ const body=rows.length?'<div class="summary">'+rows.map(x=>
+  '<div><span><b>'+esc(x.payload.time||'Time not set')+'</b><small>'+esc(x.title)+' · '+esc(x.unit)+'</small></span><button class="link" data-edit="'+esc(x.id)+'">Open</button></div>'
+ ).join('')+'</div>':empty('No meetings scheduled for this day.');
+ return panel('Today’s meetings',body,
+  '<button class="link" data-new="meetings">＋ New meeting</button> '+dateControls());
+}
 function dayView(){return manager()?managerDashboard():employeeDashboard()}
 async function loadRoutine(){let b=$('routine');if(b)b.disabled=true;const items=[['Corporate','Review bank balances and cash priorities'],['Hardware & Software','Review overdue customer collections'],['Hardware & Software','Review supplier payments and pending orders'],['Hardware & Software','Review sales pipeline and quotations'],['Cloud Services','Review prospects, assessments and MRR'],['Cloud Services','Review service operations and delivery risks'],['Corporate','Review employee tasks, approvals and tomorrow’s priorities']];let n=0;try{for(let [unit,title] of items){if(scope!=='All units'&&scope!==unit)continue;if(records.some(x=>x.category==='agenda'&&x.title===title&&x.unit===unit&&x.due===day))continue;await api('records','POST',{category:'agenda',unit,title,due:day,status:'Open',assigned_id:me.id,payload:{kind:'CEO task',priority:'High',notes:'Daily CEO routine'}});n++}await reload();toast(n?n+' routine tasks added':'Routine already exists for this day.')}catch(e){await reload().catch(()=>{});fail(e)}}
 
@@ -84,9 +93,9 @@ function recordsView(){
 }
 function myMeetingsView(){
  const rows=personalMeetings.length?'<div class="tablewrap"><table><thead><tr><th>Appointment</th><th>Date</th><th>Time</th><th>Location</th><th>Actions</th></tr></thead><tbody>'+personalMeetings.map(m=>'<tr><td>'+esc(m.title)+'<small>'+esc(m.notes||'')+'</small></td><td>'+esc(niceDate(m.meeting_date))+'</td><td>'+esc(m.meeting_time)+'</td><td>'+esc(m.location||'—')+'</td><td class="actions"><button class="link" data-meeting-edit="'+esc(m.id)+'">Edit</button><button class="link" data-meeting-delete="'+esc(m.id)+'">Delete</button></td></tr>').join('')+'</tbody></table></div>':empty('No personal appointments scheduled.');
- return panel('My personal appointments',rows,'<button class="primary" data-meeting-new>＋ New appointment</button>')
+ return panel('مواعيد واجتماعات أبو فهد',rows,'<button class="primary" data-meeting-new>＋ New appointment</button>')
 }
-function userView(){return panel('Create employee account','<form class="accountform grid2" id="accountform">'+field('name','Full name','text','',false,true)+field('username','Username','text','',false,true)+field('role','Role',roles.map(x=>({value:x,label:roleLabel(x)})))+field('unit','Department',UNITS)+field('password','Temporary password (at least 8 characters)','password','',true,true)+'<button class="primary">Create user</button></form>')+panel('Employee accounts',userRows.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Unit</th><th>Active</th><th>Manage</th></tr></thead><tbody>'+userRows.map(u=>'<tr><td data-label="Name" class="title"><span class="person"><i class="avatar small">'+esc(initials(u.name))+'</i><b>'+esc(u.name)+'</b></span></td><td data-label="Username">'+esc(u.username)+'</td><td data-label="Role">'+esc(roleLabel(u.role))+'</td><td data-label="Unit">'+esc(u.unit)+'</td><td data-label="Active">'+(u.active?'<span class="pill good">Yes</span>':'<span class="pill bad">No</span>')+'</td><td data-label="Manage" class="actions">'+(u.role==='ceo'?'Owner':'<button class="link" data-toggle="'+esc(u.id)+'">'+(u.active?'Deactivate':'Activate')+'</button><button class="link" data-reset="'+esc(u.id)+'">Reset password</button>')+'</td></tr>').join('')+'</tbody></table></div>':empty('No accounts yet.'),'','recordpanel')}
+function userView(){return panel('Create employee account','<form class="accountform grid2" id="accountform">'+field('name','Full name','text','',false,true)+field('username','Username','text','',false,true)+field('role','Role',roles.map(x=>({value:x,label:roleLabel(x)})))+field('unit','Department',UNITS)+field('password','Temporary password (at least 8 characters)','password','',true,true)+'<button class="primary">Create user</button></form>')+panel('Employee accounts',userRows.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Unit</th><th>Active</th><th>Manage</th></tr></thead><tbody>'+userRows.map(u=>'<tr><td data-label="Name" class="title"><span class="person"><i class="avatar small">'+esc(initials(u.name))+'</i><b>'+esc(u.name)+'</b></span></td><td data-label="Username">'+esc(u.username)+'</td><td data-label="Role">'+esc(roleLabel(u.role))+'</td><td data-label="Unit">'+esc(u.unit)+'</td><td data-label="Active">'+(u.active?'<span class="pill good">Yes</span>':'<span class="pill bad">No</span>')+'</td><td data-label="Manage" class="actions">'+(u.role==='ceo'?'Owner':'<button class="link" data-user-edit="'+esc(u.id)+'">Edit</button><button class="link" data-toggle="'+esc(u.id)+'">'+(u.active?'Deactivate':'Activate')+'</button><button class="link" data-reset="'+esc(u.id)+'">Reset password</button>')+'</td></tr>').join('')+'</tbody></table></div>':empty('No accounts yet.'),'','recordpanel')}
 function auditTable(rows){return rows.length?'<div class="tablewrap"><table><thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>'+rows.map(x=>'<tr><td data-label="Time (UTC)">'+esc(x.created.replace('T',' ').slice(0,19))+'</td><td data-label="Actor" class="title">'+esc(x.actor||x.actor_id)+'</td><td data-label="Action">'+esc(x.action.replace(/_/g,' '))+'</td><td data-label="Details">'+esc(x.details)+'</td></tr>').join('')+'</tbody></table></div>':empty('No matching activity.')}
 function auditView(){return panel('Recent activity (latest 500)','<div class="toolbar"><label class="searchbox">'+icon('search')+'<input id="auditsearch" type="search" placeholder="Search activity" aria-label="Search activity"></label></div><div id="audittable">'+auditTable(auditRows)+'</div>')}
 function passwordView(){return panel(me.must_change?'Set your own password':'Change password','<form id="pwform" class="accountform">'+field('old','Current password','password','',true,true)+field('new','New password (8–128 characters)','password','',true,true)+'<button class="primary">Save password</button><p id="pwerror" class="error" role="alert"></p></form>')}
@@ -95,7 +104,7 @@ function passwordView(){return panel(me.must_change?'Set your own password':'Cha
 function navGroups(){
  if(me.must_change)return [['Account',['password']]];
  const allowed=ks=>ks.filter(k=>categories.includes(k));
- return [['Workspace',['day',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(['agenda','approvals','meetings','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
+ return [['Workspace',['day',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(['agenda','approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
 }
 const pageLabel=k=>k==='day'&&!manager()?'My work':k==='overview'&&!ceo()?'Team overview':k==='agenda'&&!manager()?'My tasks':labels[k]||'Workspace';
 function pageBody(){
@@ -107,13 +116,83 @@ function headingAction(){
  if(page==='my-meetings')return '<button class="primary" data-meeting-new>＋ New appointment</button>';if(!statuses[page]||page==='agenda'&&!manager())return '';
  return '<button class="primary" data-new="'+page+'">'+icon('plus')+(page==='agenda'?'Assign task':page==='approvals'?'Request approval':'New record')+'</button>'
 }
+
+const arText = {
+ "Workspace":"مساحة العمل","Work":"المهام","Business":"الأعمال",
+ "Finance":"المالية","Performance":"الأداء","Administration":"الإدارة",
+ "Account":"الحساب","Day":"اليوم","Overview":"نظرة عامة",
+ "My personal appointments":"مواعيدي الشخصية",
+ "My personal appointments":"مواعيدي الشخصية",
+ "Appointment":"الموعد","Date":"التاريخ","Time":"الوقت",
+ "Location":"المكان","Actions":"الإجراءات",
+ "Edit":"تعديل","Delete":"حذف","New appointment":"موعد جديد",
+ "No personal appointments scheduled.":"لا توجد مواعيد شخصية حالياً.",
+ "Refresh":"تحديث","Sign out":"تسجيل الخروج","Main":"القائمة الرئيسية",
+ "Management workspace":"مساحة الإدارة","Employee workspace":"مساحة الموظف",
+ "CEO Command Center":"مركز تحكم المدير التنفيذي",
+ "Good day, ":"مرحباً، ","Hello, ":"أهلاً، ",
+ "Could not load this page":"تعذر تحميل الصفحة",
+ "Try again":"حاول مرة أخرى","Loading workspace…":"جاري تحميل مساحة العمل…",
+ "Username":"اسم المستخدم","Password":"كلمة المرور",
+ "Sign in":"تسجيل الدخول","Department":"القسم",
+ "All units":"كل الأقسام","Title":"العنوان","Notes":"ملاحظات",
+ "Save":"حفظ","Cancel":"إلغاء","Status":"الحالة",
+ "Priority":"الأولوية","Assigned to":"مسند إلى",
+ "Due / entry date":"تاريخ الاستحقاق / الإدخال",
+ "New task":"مهمة جديدة","Search":"بحث",
+ "Sales":"المبيعات","Customers":"العملاء","Operations":"العمليات",
+ "Contracts":"العقود","Collections":"التحصيلات","People":"الموظفون",
+ "Targets":"الأهداف","Approvals":"الموافقات","Meetings":"الاجتماعات",
+ "Risks":"المخاطر","Audit":"سجل المراجعة","Users":"المستخدمون"
+};
+
+function applyLanguage(){
+ const ar=localStorage.getItem('ic-language')==='ar';
+ document.documentElement.lang=ar?'ar':'en';
+ document.documentElement.dir=ar?'rtl':'ltr';
+ document.body.classList.toggle('rtl-mode',ar);
+ const root=$('root');
+ if(!root)return;
+ root.dir=ar?'rtl':'ltr';
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ let n;
+ while(n=walker.nextNode()){
+   const raw=n.nodeValue;
+   const t=raw.trim();
+   if(ar && arText[t]) n.nodeValue=raw.replace(t,arText[t]);
+   else if(!ar){
+     const en=Object.keys(arText).find(k=>arText[k]===t);
+     if(en)n.nodeValue=raw.replace(t,en);
+   }
+ }
+ root.querySelectorAll('input,textarea,button,select').forEach(el=>{
+   for(const attr of ['placeholder','title','aria-label']){
+     const v=el.getAttribute(attr);
+     if(!v)continue;
+     if(ar && arText[v])el.setAttribute(attr,arText[v]);
+     else if(!ar){
+       const en=Object.keys(arText).find(k=>arText[k]===v);
+       if(en)el.setAttribute(attr,en);
+     }
+   }
+ });
+ const b=$('langToggle');
+ if(b)b.textContent=ar?'English':'العربية';
+}
+
+function toggleLanguage(){
+ localStorage.setItem('ic-language',
+   localStorage.getItem('ic-language')==='ar'?'en':'ar');
+ render();
+}
+
 function render(){
  if(!me)return loginView();
  const scoped=!me.must_change&&['ceo','deputy','accountant'].includes(me.role)&&!['users','audit','password'].includes(page);
  const pending=records.filter(r=>r.category==='approvals'&&r.status==='Pending').length, review=records.filter(r=>r.category==='agenda'&&r.status==='Needs review').length;
  const badge={approvals:manager()?pending:0,agenda:manager()?review:0};
  const sub=page==='day'?(manager()?(ceo()?'Company-wide operational status':'Your department and team at a glance'):'The work assigned to you'):ceo()?'Company-wide management':manager()?'Your authorized department and team':'Your authorized work and department';
- $('root').innerHTML='<div class="shell '+(manager()?'manager':'employee')+'"><aside class="sidebar'+(menuOpen?' open':'')+'" id="sidebar"><div class="brand"><span class="logo">IC</span><div><b>Intelligent Cloud</b><small>'+(ceo()?'CEO Command Center':manager()?'Management workspace':'Employee workspace')+'</small></div></div><nav class="nav" aria-label="Main">'+navGroups().map(([g,ks])=>'<p>'+g+'</p>'+ks.map(k=>'<button data-page="'+k+'" class="'+(k===page?'active':'')+'"'+(k===page?' aria-current="page"':'')+'>'+icon(k)+'<span>'+esc(pageLabel(k))+'</span>'+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join('')).join('')+'</nav><div class="account"><i class="avatar">'+esc(initials(me.name))+'</i><div><b>'+esc(me.name)+'</b><small>'+esc(roleLabel(me.role))+' · '+esc(me.unit)+'</small></div><button id="logout" title="Sign out" aria-label="Sign out">'+icon('logout')+'</button></div></aside><button id="backdrop" aria-label="Close menu"></button><main class="work"><header class="top"><button class="light mobile" id="menu" aria-label="Menu">'+icon('menu')+'</button><span class="crumb">'+(manager()?'Management':'My workspace')+' / <b>'+esc(pageLabel(page))+'</b></span><div class="controls">'+(scoped?'<select id="scope" aria-label="Department">'+['All units',...UNITS].map(u=>'<option '+(scope===u?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select>':'')+'<button class="light" id="refresh" '+(me.must_change?'disabled':'')+'>'+icon('refresh')+'<span>Refresh</span></button></div></header><div class="content"><div class="heading"><div><h1>'+esc(page==='day'?(manager()?'Good day, ':'Hello, ')+me.name:pageLabel(page))+'</h1><p>'+esc((page==='day'?niceDate(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · ':'')+sub)+'</p></div><div class="heroactions">'+(page==='day'&&!busy?dayActions():headingAction())+'</div></div><div id="body">'+pageBody()+'</div></div></main></div>';
+ $('root').innerHTML='<div class="shell '+(manager()?'manager':'employee')+'"><aside class="sidebar'+(menuOpen?' open':'')+'" id="sidebar"><div class="brand"><span class="logo">IC</span><div><b>Intelligent Cloud</b><small>'+(ceo()?'CEO Command Center':manager()?'Management workspace':'Employee workspace')+'</small></div></div><nav class="nav" aria-label="Main">'+navGroups().map(([g,ks])=>'<p>'+g+'</p>'+ks.map(k=>'<button data-page="'+k+'" class="'+(k===page?'active':'')+'"'+(k===page?' aria-current="page"':'')+'>'+icon(k)+'<span>'+esc(pageLabel(k))+'</span>'+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join('')).join('')+'</nav><div class="account"><i class="avatar">'+esc(initials(me.name))+'</i><div><b>'+esc(me.name)+'</b><small>'+esc(roleLabel(me.role))+' · '+esc(me.unit)+'</small></div><button id="logout" title="Sign out" aria-label="Sign out">'+icon('logout')+'</button></div></aside><button id="backdrop" aria-label="Close menu"></button><main class="work"><header class="top"><button class="light mobile" id="menu" aria-label="Menu">'+icon('menu')+'</button><span class="crumb">'+(manager()?'Management':'My workspace')+' / <b>'+esc(pageLabel(page))+'</b></span><div class="controls"><button class="light" id="langToggle" onclick="toggleLanguage()">العربية</button>'+(scoped?'<select id="scope" aria-label="Department">'+['All units',...UNITS].map(u=>'<option '+(scope===u?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select>':'')+'<button class="light" id="refresh" '+(me.must_change?'disabled':'')+'>'+icon('refresh')+'<span>Refresh</span></button></div></header><div class="content"><div class="heading"><div><h1>'+esc(page==='day'?(manager()?'Good day, ':'Hello, ')+me.name:pageLabel(page))+'</h1><p>'+esc((page==='day'?niceDate(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · ':'')+sub)+'</p></div><div class="heroactions">'+(page==='day'&&!busy?dayActions():headingAction())+'</div></div><div id="body">'+pageBody()+'</div></div></main></div>';applyLanguage();
  bind()
 }
 function dayActions(){
@@ -171,7 +250,28 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button');if(
  if(b.dataset.new)openRecord(b.dataset.new);if(b.dataset.meetingNew){const title=prompt('Appointment title');if(!title)return;const date=prompt('Date (YYYY-MM-DD)',addDays(today(),1));if(!date)return;const time=prompt('Time (HH:MM)','10:00');if(!time)return;const location=prompt('Location (optional)','')||'';const notes=prompt('Notes (optional)','')||'';try{await api('my-meetings','POST',{title,meeting_date:date,meeting_time:time,location,notes});personalMeetings=await api('my-meetings');render();toast('Appointment created')}catch(err){fail(err)}}
  if(b.dataset.day){day=b.dataset.day;render()}
  if(b.dataset.edit){let r=records.find(r=>r.id===b.dataset.edit);if(r)openRecord(r.category,r)}
- if(b.dataset.meetingEdit){const m=personalMeetings.find(x=>x.id===b.dataset.meetingEdit);if(m){const title=prompt('Appointment title',m.title);if(title===null)return;const date=prompt('Date (YYYY-MM-DD)',m.meeting_date);if(date===null)return;const time=prompt('Time (HH:MM)',m.meeting_time);if(time===null)return;const location=prompt('Location',m.location);if(location===null)return;const notes=prompt('Notes',m.notes);if(notes===null)return;try{await api('my-meetings/'+m.id,'PUT',{title,meeting_date:date,meeting_time:time,location,notes});personalMeetings=await api('my-meetings');render();toast('Appointment updated')}catch(err){fail(err)}}}if(b.dataset.meetingDelete){const m=personalMeetings.find(x=>x.id===b.dataset.meetingDelete);if(m&&confirm('Delete appointment '+m.title+'?')){try{await api('my-meetings/'+m.id,'DELETE',{});personalMeetings=await api('my-meetings');render();toast('Appointment deleted')}catch(err){fail(err)}}}if(b.dataset.toggle){let u=userRows.find(x=>x.id===b.dataset.toggle);if(!u||!confirm((u.active?'Deactivate ':'Activate ')+u.name+'?'))return;try{await api('users/'+u.id,'PUT',{active:!u.active});await navigate('users');toast('Account updated')}catch(e){fail(e)}}
+ if(b.dataset.meetingEdit){const m=personalMeetings.find(x=>x.id===b.dataset.meetingEdit);if(m){const title=prompt('Appointment title',m.title);if(title===null)return;const date=prompt('Date (YYYY-MM-DD)',m.meeting_date);if(date===null)return;const time=prompt('Time (HH:MM)',m.meeting_time);if(time===null)return;const location=prompt('Location',m.location);if(location===null)return;const notes=prompt('Notes',m.notes);if(notes===null)return;try{await api('my-meetings/'+m.id,'PUT',{title,meeting_date:date,meeting_time:time,location,notes});personalMeetings=await api('my-meetings');render();toast('Appointment updated')}catch(err){fail(err)}}}if(b.dataset.meetingDelete){const m=personalMeetings.find(x=>x.id===b.dataset.meetingDelete);if(m&&confirm('Delete appointment '+m.title+'?')){try{await api('my-meetings/'+m.id,'DELETE',{});personalMeetings=await api('my-meetings');render();toast('Appointment deleted')}catch(err){fail(err)}}}if(b.dataset.userEdit){
+  let u=userRows.find(x=>x.id===b.dataset.userEdit);
+  if(!u)return;
+  const name=prompt('Full name',u.name);
+  if(name===null)return;
+  const username=prompt('Username',u.username);
+  if(username===null)return;
+  const role=prompt('Role: '+roles.join(', '),u.role);
+  if(role===null)return;
+  const unit=prompt('Department: '+UNITS.join(', '),u.unit);
+  if(unit===null)return;
+  if(!name.trim()||!username.trim()||!roles.includes(role)||!UNITS.includes(unit)){
+    toast('Invalid user details');
+    return;
+  }
+  try{
+    await api('users/'+u.id,'PUT',{name:name.trim(),username:username.trim(),role,unit});
+    await navigate('users');
+    toast('User details updated');
+  }catch(e){fail(e)}
+}
+if(b.dataset.toggle){let u=userRows.find(x=>x.id===b.dataset.toggle);if(!u||!confirm((u.active?'Deactivate ':'Activate ')+u.name+'?'))return;try{await api('users/'+u.id,'PUT',{active:!u.active});await navigate('users');toast('Account updated')}catch(e){fail(e)}}
  if(b.dataset.reset){let u=userRows.find(x=>x.id===b.dataset.reset);let p=prompt('New temporary password (8 characters minimum) for '+u.name);if(!p)return;try{await api('users/'+u.id,'PUT',{password:p});toast('Password reset; sessions revoked')}catch(e){fail(e)}}
 });
 start();

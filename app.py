@@ -40,7 +40,7 @@ FIELDS={
  'sales':{'amount','mrr','notes'},'customers':{'contact','phone','email','notes'},
  'operations':{'notes'},'contracts':{'company','amount','notes'},
  'people':{'metric','target','actual','notes'},'targets':{'metric','target','actual','notes'},
- 'risks':{'priority','notes'},'meetings':{'notes'}
+ 'risks':{'priority','notes'},'meetings':{'time','notes'}
 }
 DATABASE_URL=os.getenv('DATABASE_URL','sqlite:///data/intelligent-cloud.db')
 SECURE_COOKIE=os.getenv('COOKIE_SECURE','1')=='1'

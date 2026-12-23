@@ -8,7 +8,7 @@ function employeeDashboard(){
  const tasks=mine.filter(x=>x.category==='agenda'), pending=tasks.filter(isOpen), due=pending.filter(x=>x.due===day), late=pending.filter(x=>x.due&&x.due<day), done=tasks.filter(x=>['Done','Approved'].includes(x.status)), requests=mine.filter(x=>x.category==='approvals'), review=tasks.filter(x=>x.status==='Needs review'), rate=tasks.length?Math.round(done.length/tasks.length*100):0;
  const week=pending.filter(x=>x.due>day&&x.due<=addDays(day,7)), later=pending.filter(x=>!x.due||x.due>addDays(day,7));
  const other=mine.filter(x=>x.category!=='agenda'&&x.category!=='approvals'&&isOpen(x));
- return '<div class="grid">'+metric('Due today',due.length,'Tasks for this date','meetings','blue','agenda')+metric('In progress',tasks.filter(x=>x.status==='In progress').length,'Work under way','clock','blue','agenda','In progress')+metric('Awaiting review',review.length,'Submitted to management','approvals','amber','agenda','Needs review')+metric('Completed',done.length,'Done or approved','check','blue','agenda')+'</div>'+
+ return meetingPanel()+'<div class="grid">'+metric('Due today',due.length,'Tasks for this date','meetings','blue','agenda')+metric('In progress',tasks.filter(x=>x.status==='In progress').length,'Work under way','clock','blue','agenda','In progress')+metric('Awaiting review',review.length,'Submitted to management','approvals','amber','agenda','Needs review')+metric('Completed',done.length,'Done or approved','check','blue','agenda')+'</div>'+
  '<div class="twocol section"><div class="stack">'+
   (late.length?panel('Overdue tasks',employeeTasks(late,''),'','attention'):'')+
   panel('My daily tasks',employeeTasks(due,'Nothing due on this date.'),dateControls())+

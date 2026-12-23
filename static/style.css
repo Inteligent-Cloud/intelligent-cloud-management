@@ -287,3 +287,29 @@ dialog::backdrop{background:#2b3a5555}
  .row .grow{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* Arabic interface */
+html[dir="rtl"] body,
+body.rtl-mode {
+  direction: rtl;
+  text-align: right;
+}
+html[dir="rtl"] .shell,
+html[dir="rtl"] .top,
+html[dir="rtl"] .controls,
+html[dir="rtl"] .heading {
+  direction: rtl;
+}
+html[dir="rtl"] .sidebar {
+  text-align: right;
+}
+html[dir="rtl"] .nav button,
+html[dir="rtl"] .account {
+  text-align: right;
+}
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select {
+  direction: rtl;
+  text-align: right;
+}
