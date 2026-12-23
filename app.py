@@ -226,7 +226,10 @@ def handle(d,e):
   rows=d.all('SELECT * FROM records ORDER BY updated DESC')
   return response(200,[record_public(r) for r in rows if can_read(u,r)])
  if path=='/api/records' and method=='POST':
-  b=body(e);r=clean_record(d,u,b);rid=str(uuid.uuid4());stamp=iso()
+  b=body(e)
+  if b.get('category')=='agenda' and u['role'] not in {'ceo','deputy','sales_manager','cloud_manager'}:
+   raise Error(403,'Only managers can create tasks.')
+  r=clean_record(d,u,b);rid=str(uuid.uuid4());stamp=iso()
   d.q('INSERT INTO records(id,category,unit,title,status,due,owner_id,assigned_id,payload,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)',(rid,*r[:5],u['id'],r[5],r[6],stamp,stamp));audit(d,u,'record_create',rid,r[0]);return response(201,{'id':rid})
  if path.startswith('/api/records/') and method in {'PUT','DELETE'}:
   rid=path.rsplit('/',1)[-1];old=d.one('SELECT * FROM records WHERE id=?',(rid,))
