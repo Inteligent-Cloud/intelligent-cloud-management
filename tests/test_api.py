@@ -32,7 +32,16 @@ class Tests(unittest.TestCase):
   sid=user('sales1','sales_employee',app.UNITS[1]);cid=user('cloud1','cloud_engineer',app.UNITS[2]);aid=user('accountant1','accountant',app.UNITS[0])
   sales=Client();self.assertEqual(sales.signin('sales1','Temporary-123456!')[0],200)
   self.assertEqual(sales.change('Temporary-123456!','Sales-New-123456!')[0],200)
+  report_date=app.datetime.datetime.now(app.datetime.timezone(app.datetime.timedelta(hours=3))).date().isoformat()
+  report={'report_date':report_date,'new_customers':4,'calls':12,'meetings':2,'pricing_requests':3,'quotations_sent':1,'opportunity_value':25000}
+  self.assertEqual(sales.call('daily-sales','POST',report)[0],200)
+  self.assertEqual(sales.call('daily-sales')[1][0]['opportunity_value'],25000)
+  report['calls']=15
+  self.assertEqual(sales.call('daily-sales','POST',report)[0],200)
+  self.assertEqual(len(sales.call('daily-sales')[1]),1)
   cloud=Client();cloud.signin('cloud1','Temporary-123456!');cloud.change('Temporary-123456!','Cloud-New-123456!')
+  self.assertEqual(cloud.call('daily-sales')[0],403)
+  self.assertEqual(len(ceo.call('daily-sales')[1]),1)
   accountant=Client();accountant.signin('accountant1','Temporary-123456!');accountant.change('Temporary-123456!','Account-New-123456!')
   base={'category':'agenda','title':'Assigned sales task','unit':app.UNITS[1],'status':'Open','due':'2026-12-20','assigned_id':sid,'payload':{'priority':'High'}}
   s,r=ceo.call('records','POST',base);self.assertEqual(s,201,r);rid=r['id']
