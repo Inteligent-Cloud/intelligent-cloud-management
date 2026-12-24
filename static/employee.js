@@ -21,13 +21,10 @@ function employeeDashboard(){
  return (me.role==='sales_employee'?dailySalesEmployeePanel():'')+meetingPanel()+'<div class="grid">'+metric('Due today',due.length,'Tasks for this date','meetings','blue','agenda')+metric('In progress',tasks.filter(x=>x.status==='In progress').length,'Work under way','clock','blue','agenda','In progress')+metric('Awaiting review',review.length,'Submitted to management','approvals','amber','agenda','Needs review')+metric('Completed',done.length,'Done or approved','check','blue','agenda')+'</div>'+
  '<div class="twocol section"><div class="stack">'+
   (late.length?panel('Overdue tasks',employeeTasks(late,''),'','attention'):'')+
-  panel('My daily tasks',employeeTasks(due,'Nothing due on this date.'),dateControls())+
-  panel('Upcoming this week',employeeTasks(week,'No tasks in the next seven days.'))+
   (later.length?panel('Later & unscheduled',employeeTasks(later,''),viewAll('agenda','','All my tasks')):'')+
   (other.length?panel('Other assigned work',list(other,'')):'')+
  '</div><div class="stack">'+
   panel('My progress','<div class="progress-ring"><strong>'+rate+'%</strong><small>'+done.length+' of '+tasks.length+' tasks complete</small></div><progress max="100" value="'+rate+'" aria-label="Task completion"></progress>')+
-  panel('My approval requests',list(requests,'No approval requests yet.',5),'<button class="link" data-new="approvals">New request</button>')+
   panel('Completed tasks',list(done,'No completed tasks yet.',5))+
  '</div></div>';
 }
