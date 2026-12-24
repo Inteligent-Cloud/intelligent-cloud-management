@@ -10,12 +10,12 @@ FIELDS = {
  "sales_manager":"Open quotations SAR|Customer orders SAR|Supplier orders SAR|Purchase references|Supplier and terms|Delivery status|Licences activated #|Ready to invoice SAR|Delayed deliveries|Funding request SAR",
  "cloud_manager":"New prospects #|Assessments #|Active POCs #|Migration progress %|Active contracts #|Active MRR SAR|Monthly delivery cost SAR|SLA cases #|Within SLA #|Escalations",
  "cloud_engineer":"Customer and project|Service|Hours #|Progress %|Alerts #|Incidents #|Resolved #|Impact and root cause|Fix and verification|Backup result|Service status",
- "accountant":"Bank balance SAR|Collections SAR|Payments SAR|Past due SAR|Supplier dues SAR|Facility limit SAR|Facility used SAR|Hardware revenue SAR|Hardware costs SAR|Cloud revenue SAR|Cloud costs SAR|Shared costs SAR",
+ "accountant":"الرصيد البنكي (ريال)|المبالغ المحصلة اليوم (ريال)|المبالغ المدفوعة اليوم (ريال)|مستحقات العملاء المتأخرة (ريال)|مستحقات الموردين (ريال)|المصروفات اليومية (ريال)|التسهيلات البنكية المستخدمة (ريال)|التسهيلات البنكية المتاحة (ريال)|إيرادات قسم الهاردوير (ريال)|تكاليف قسم الهاردوير (ريال)|إيرادات قسم الكلاود (ريال)|تكاليف قسم الكلاود (ريال)",
  "deputy":"Management decisions followed up|Department exceptions|Staff matters|Delayed commitments|Recommended decisions",
  "employee":"Work references","ceo":"Private executive notes"}
 COMMON=["Results","Unfinished work and reasons","Blockers","Decision needed","Next working day"]
 SCHEMA="""CREATE TABLE IF NOT EXISTS daily_reports(author TEXT REFERENCES users(id),workday TEXT,stage TEXT NOT NULL,content TEXT NOT NULL,feedback TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL,PRIMARY KEY(author,workday))"""
-def fields(role): return FIELDS[role].split("|")+COMMON
+def fields(role): return FIELDS[role].split("|")+( [] if role=="accountant" else COMMON )
 def reviewable(u,v):
  return u["id"]!=v["id"] and v["role"]!="ceo" and (u["role"]=="ceo" or ROUTE[v["role"]]==u["role"] and (u["role"]=="deputy" or u["unit"]==v["unit"]))
 def handle_report(d,u,e,body,Error,audit,iso):
@@ -54,13 +54,14 @@ def handle_report(d,u,e,body,Error,audit,iso):
    if not isinstance(val,str) or len(val)>3000:fail(400,"Invalid field")
    val=val.strip()
    if not val:continue
-   if key.endswith((" SAR"," #"," %")):
+   if key.endswith((" SAR"," #"," %"," (ريال)")):
     try:n=Decimal(val)
     except InvalidOperation:fail(400,key)
     if not n.is_finite() or n<0 or n>10**12 or n.as_tuple().exponent < -2 or key.endswith(" %") and n>100 or key.endswith(" #") and key!="Hours #" and n!=int(n) or key=="Hours #" and n>24:fail(400,key)
    if key=="Follow-up date":val=date(val)
    clean[key]=val
-  if stage=="Submitted" and not all(clean.get(k) for k in ("Results","Next working day")):fail(400,"Enter results and next working day.")
+  if stage=="Submitted" and u["role"]=="accountant" and any(k not in clean for k in fields("accountant")):fail(400,"يرجى إدخال قيمة لكل بند، واكتب 0 إذا لم توجد حركة.")
+  if stage=="Submitted" and u["role"]!="accountant" and not all(clean.get(k) for k in ("Results","Next working day")):fail(400,"Enter results and next working day.")
   def derived(key,a,b,op):
    if a in clean and b in clean:clean[key]=str(op(Decimal(clean[a]),Decimal(clean[b])))
   derived("Quoted gross profit SAR","Quoted SAR","Direct cost SAR",lambda a,b:a-b)
