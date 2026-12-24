@@ -65,7 +65,12 @@ function dailySalesManagerPanel(){
 }
 function exportDailySalesCSV(rows){
  const keys=['report_date','name','unit','new_customers','calls','meetings','pricing_requests','quotations_sent','opportunity_value'];
- const safe=v=>'"'+String(v??'').replace(/^[\\s]*[=+@-]/,"'function managerDashboard(){").replace(/"/g,'""')+'"';
+ const safe=v=>'"'+String(v??'').replace(/^[\\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\\r\\n');
+ const url=URL.createObjectURL(new Blob(['\\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
+ a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+function managerDashboard(){").replace(/"/g,'""')+'"';
  const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\\r\\n');
  const url=URL.createObjectURL(new Blob(['\\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
  a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
