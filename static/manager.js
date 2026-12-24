@@ -70,12 +70,7 @@ function exportDailySalesCSV(rows){
  const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
  a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
 }
-function managerDashboard(){").replace(/"/g,'""')+'"';
- const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\\r\\n');
- const url=URL.createObjectURL(new Blob(['\\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
- a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
-}
-\nfunction managerDashboard(){
+function managerDashboard(){
  const r=selected(), open=r.filter(isOpen), tasks=r.filter(x=>x.category==='agenda'), due=open.filter(x=>x.due===day), late=open.filter(x=>x.due&&x.due<day), approvals=r.filter(x=>x.category==='approvals'&&x.status==='Pending'), review=tasks.filter(x=>x.status==='Needs review');
  const moneyRows=type=>r.filter(x=>x.category==='finance'&&x.payload.type===type);
  const revenue=moneyRows('Revenue'),cost=moneyRows('Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won');
