@@ -65,9 +65,9 @@ function dailySalesManagerPanel(){
 }
 function exportDailySalesCSV(rows){
  const keys=['report_date','name','unit','new_customers','calls','meetings','pricing_requests','quotations_sent','opportunity_value'];
- const safe=v=>'"'+String(v??'').replace(/^[\\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\\r\\n');
- const url=URL.createObjectURL(new Blob(['\\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
+ const safe=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
  a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
 }
 function managerDashboard(){").replace(/"/g,'""')+'"';
@@ -91,12 +91,12 @@ function managerDashboard(){").replace(/"/g,'""')+'"';
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
  '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+panel('Next seven days',list(open.filter(x=>x.due>day&&x.due<=addDays(day,7)),'Nothing scheduled.'))+'</div>'+panel('Recent activity',recentActivity(r),ceo()?viewAll('audit','','Activity log'):'')+'</div>'+
- panel('Employee performance',employeePerformance(r),'','section')+dailySalesManagerPanel();
+ panel('Employee performance',employeePerformance(r),'','section')+(['ceo','deputy','sales_manager'].includes(me.role)?dailySalesManagerPanel():'');
 }
 /* Department managers: team view without company financials. */
 function teamOverview(){
  const r=selected();
- return panel('Department summaries',departmentSummary(r))+panel('Employee performance',employeePerformance(r),'','section')+dailySalesManagerPanel()+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
+ return panel('Department summaries',departmentSummary(r))+(panel('Employee performance',employeePerformance(r),'','section'))+(['ceo','deputy','sales_manager'].includes(me.role)?dailySalesManagerPanel():'')+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
 }
 function overview(){
  const r=selected(),rev=r.filter(x=>x.category==='finance'&&x.payload.type==='Revenue'),cost=r.filter(x=>x.category==='finance'&&x.payload.type==='Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won'),show=(a,k)=>a.length?money(sumOf(a,k)):'—';
