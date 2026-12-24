@@ -27,6 +27,28 @@ pipeline {
             }
         }
 
+        stage('Validate Frontend') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE/static:/src:ro" \
+                      node:22-alpine \
+                      sh -lc "node --check /src/app.js && node --check /src/employee.js && node --check /src/manager.js"
+                '''
+            }
+        }
+
+        stage('Run API Tests') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE/tests:/app/tests:ro" \
+                      ic-management:${BUILD_NUMBER} \
+                      python -m unittest discover -s tests -v
+                '''
+            }
+        }
+
         stage('Deploy Application') {
             steps {
                 sh '''

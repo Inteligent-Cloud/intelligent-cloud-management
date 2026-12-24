@@ -57,18 +57,28 @@ function recentActivity(rows){
 function dailySalesManagerPanel(){
  const from=reportFrom||'',to=reportTo||'';
  const rows=dailySalesReports.filter(x=>(!from||x.report_date>=from)&&(!to||x.report_date<=to));
+ const followups=salesFollowups.filter(x=>{const d=(x.followup_at||'').slice(0,10);return (!from||d>=from)&&(!to||d<=to);}).sort((a,b)=>a.followup_at.localeCompare(b.followup_at));
  const total=k=>rows.reduce((s,x)=>s+Number(x[k]||0),0);
- const body=rows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>New customers</th><th>Calls</th><th>Meetings</th><th>Pricing requests</th><th>Quotations sent</th><th>Opportunity value (SAR)</th></tr></thead><tbody>'+rows.map(x=>'<tr><td data-label="Date">'+esc(niceDate(x.report_date))+'</td><td data-label="Employee" class="title"><b>'+esc(x.name)+'</b></td><td data-label="New customers">'+x.new_customers+'</td><td data-label="Calls">'+x.calls+'</td><td data-label="Meetings">'+x.meetings+'</td><td data-label="Pricing requests">'+x.pricing_requests+'</td><td data-label="Quotations sent">'+x.quotations_sent+'</td><td data-label="Opportunity value">'+money(x.opportunity_value)+'</td></tr>').join('')+'</tbody></table></div>':empty('No daily sales reports for this date range.');
- const controls='<div class="toolbar"><label class="field">From <input type="date" id="salesReportFrom" value="'+esc(from)+'"></label><label class="field">To <input type="date" id="salesReportTo" value="'+esc(to)+'"></label><button class="light" data-sales-filter>Apply dates</button><button class="light" data-sales-export '+(!rows.length?'disabled':'')+'>Download CSV</button></div>';
- const totals='<div class="grid figures">'+metric('New customers contacted',total('new_customers'),'Selected period')+metric('Calls',total('calls'),'Selected period')+metric('Meetings',total('meetings'),'Selected period')+metric('Pricing requests',total('pricing_requests'),'Selected period')+metric('Quotations sent',total('quotations_sent'),'Selected period')+metric('Opportunity value',money(total('opportunity_value')),'Selected period')+'</div>';
- return panel('Daily sales activity reports',controls+totals+body);
+ const body=rows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>New customers</th><th>Calls</th><th>Meetings</th><th>Pricing requests</th><th>Quotations sent</th><th>Purchase orders</th><th>Opportunity value (SAR)</th><th>Lost deal reasons</th></tr></thead><tbody>'+rows.map(x=>'<tr><td data-label="Date">'+esc(x.report_date)+'</td><td data-label="Employee" class="title"><b>'+esc(x.name)+'</b></td><td>'+x.new_customers+'</td><td>'+x.calls+'</td><td>'+x.meetings+'</td><td>'+x.pricing_requests+'</td><td>'+x.quotations_sent+'</td><td>'+Number(x.purchase_orders||0)+'</td><td>'+money(x.opportunity_value)+'</td><td>'+esc(x.lost_deal_reasons||'—')+'</td></tr>').join('')+'</tbody></table></div>':empty('No daily sales reports for this date range.');
+ const followupBody=followups.length?'<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Sales representative</th><th>Next follow-up</th><th>Notes</th></tr></thead><tbody>'+followups.map(x=>'<tr><td>'+esc(x.customer_name)+'</td><td>'+esc(x.employee_name)+'</td><td>'+esc((x.followup_at||'').replace('T',' '))+'</td><td>'+esc(x.notes||'')+'</td></tr>').join('')+'</tbody></table></div>':empty('No customer follow-ups for this date range.');
+ const controls='<div class="toolbar"><label class="field">From <input type="date" id="salesReportFrom" value="'+esc(from)+'"></label><label class="field">To <input type="date" id="salesReportTo" value="'+esc(to)+'"></label><button class="light" data-sales-filter>Apply dates</button><button class="light" data-sales-export '+(!rows.length?'disabled':'')+'>Download daily report (CSV)</button></div>';
+ const totals='<div class="grid figures">'+metric('New customers contacted',total('new_customers'),'Selected period')+metric('Calls',total('calls'),'Selected period')+metric('Meetings',total('meetings'),'Selected period')+metric('Pricing requests',total('pricing_requests'),'Selected period')+metric('Quotations sent',total('quotations_sent'),'Selected period')+metric('Purchase orders',total('purchase_orders'),'Selected period')+metric('Opportunity value',money(total('opportunity_value')),'Selected period')+'</div>';
+ const followupControls='<div class="toolbar"><b>Customer follow-ups</b><button class="light" data-sales-followups-export '+(!followups.length?'disabled':'')+'>Download follow-ups (CSV)</button></div>';
+ return panel('Daily sales activity reports',controls+totals+body)+panel('Sales customer follow-ups',followupControls+followupBody);
 }
 function exportDailySalesCSV(rows){
- const keys=['report_date','name','unit','new_customers','calls','meetings','pricing_requests','quotations_sent','opportunity_value'];
+ const keys=['report_date','name','unit','new_customers','calls','meetings','pricing_requests','quotations_sent','purchase_orders','opportunity_value','lost_deal_reasons'];
  const safe=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\r\n');
  const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
  a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+function exportSalesFollowupsCSV(rows){
+ const keys=['customer_name','employee_name','unit','followup_at','notes'];
+ const safe=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
+ a.href=url;a.download='Intelligent-Cloud-Sales-Followups-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
 }
 function managerDashboard(){
  const r=selected(), open=r.filter(isOpen), tasks=r.filter(x=>x.category==='agenda'), due=open.filter(x=>x.due===day), late=open.filter(x=>x.due&&x.due<day), approvals=r.filter(x=>x.category==='approvals'&&x.status==='Pending'), review=tasks.filter(x=>x.status==='Needs review');

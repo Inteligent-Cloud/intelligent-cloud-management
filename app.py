@@ -97,12 +97,20 @@ SCHEMA=[
 """CREATE INDEX IF NOT EXISTS records_unit_category ON records(unit,category)""",
 """CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)""",
 """CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,count INTEGER NOT NULL)""",
-"""CREATE TABLE IF NOT EXISTS daily_sales_reports(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),report_date TEXT NOT NULL,new_customers INTEGER NOT NULL DEFAULT 0,calls INTEGER NOT NULL DEFAULT 0,meetings INTEGER NOT NULL DEFAULT 0,pricing_requests INTEGER NOT NULL DEFAULT 0,quotations_sent INTEGER NOT NULL DEFAULT 0,opportunity_value REAL NOT NULL DEFAULT 0,created TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(employee_id,report_date))""",
+"""CREATE TABLE IF NOT EXISTS daily_sales_reports(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),report_date TEXT NOT NULL,new_customers INTEGER NOT NULL DEFAULT 0,calls INTEGER NOT NULL DEFAULT 0,meetings INTEGER NOT NULL DEFAULT 0,pricing_requests INTEGER NOT NULL DEFAULT 0,quotations_sent INTEGER NOT NULL DEFAULT 0,purchase_orders INTEGER NOT NULL DEFAULT 0,opportunity_value REAL NOT NULL DEFAULT 0,lost_deal_reasons TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(employee_id,report_date))""",
+ """CREATE TABLE IF NOT EXISTS sales_followups(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),customer_name TEXT NOT NULL,followup_at TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
+ """CREATE INDEX IF NOT EXISTS idx_sales_followups_employee_at ON sales_followups(employee_id,followup_at)""",
 """CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
 def init_db():
  with db() as d:
   for s in SCHEMA:d.q(s)
+  if d.pg:
+   columns={r['column_name'] for r in d.all("SELECT column_name FROM information_schema.columns WHERE table_name='daily_sales_reports' AND table_schema=current_schema()")}
+  else:
+   columns={r['name'] for r in d.all('PRAGMA table_info(daily_sales_reports)')}
+  for name,definition in (('purchase_orders','INTEGER NOT NULL DEFAULT 0'),('lost_deal_reasons',"TEXT NOT NULL DEFAULT ''")):
+   if name not in columns:d.q(f'ALTER TABLE daily_sales_reports ADD COLUMN {name} {definition}')
   if not d.one('SELECT id FROM users WHERE role=?',('ceo',)):
    pw=os.getenv('CEO_INITIAL_PASSWORD','')
    if not pw:raise RuntimeError('Set CEO_INITIAL_PASSWORD before the first launch.')
@@ -265,7 +273,7 @@ def handle(d,e):
    if parsed.isoformat()!=report_date:raise ValueError()
   except ValueError:raise Error(400,'Enter a valid report date.')
   if parsed>datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).date():raise Error(400,'A daily report cannot be dated in the future.')
-  fields=('new_customers','calls','meetings','pricing_requests','quotations_sent')
+  fields=('new_customers','calls','meetings','pricing_requests','quotations_sent','purchase_orders')
   values=[]
   for key in fields:
    value=b.get(key,0)
@@ -280,10 +288,47 @@ def handle(d,e):
    opportunity_value=float(b.get('opportunity_value',0) or 0)
    if not 0<=opportunity_value<=1e12:raise ValueError()
   except (ValueError,TypeError):raise Error(400,'Invalid opportunity value.')
+  lost_deal_reasons=strfield(b.get('lost_deal_reasons',''),2000)
   stamp=iso()
-  d.q('INSERT INTO daily_sales_reports(id,employee_id,report_date,new_customers,calls,meetings,pricing_requests,quotations_sent,opportunity_value,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(employee_id,report_date) DO UPDATE SET new_customers=excluded.new_customers,calls=excluded.calls,meetings=excluded.meetings,pricing_requests=excluded.pricing_requests,quotations_sent=excluded.quotations_sent,opportunity_value=excluded.opportunity_value,updated=excluded.updated',(str(uuid.uuid4()),u['id'],report_date,*values,opportunity_value,stamp,stamp))
+  d.q('INSERT INTO daily_sales_reports(id,employee_id,report_date,new_customers,calls,meetings,pricing_requests,quotations_sent,purchase_orders,opportunity_value,lost_deal_reasons,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(employee_id,report_date) DO UPDATE SET new_customers=excluded.new_customers,calls=excluded.calls,meetings=excluded.meetings,pricing_requests=excluded.pricing_requests,quotations_sent=excluded.quotations_sent,purchase_orders=excluded.purchase_orders,opportunity_value=excluded.opportunity_value,lost_deal_reasons=excluded.lost_deal_reasons,updated=excluded.updated',(str(uuid.uuid4()),u['id'],report_date,*values,opportunity_value,lost_deal_reasons,stamp,stamp))
   audit(d,u,'daily_sales_report_save',u['id'],report_date)
   return response(200,{'ok':True,'report_date':report_date})
+ if path=='/api/sales-followups' and method=='GET':
+  if u['role'] not in {'sales_employee','sales_manager','ceo','deputy'}:raise Error(403,'Forbidden.')
+  base='SELECT f.*,u.name AS employee_name,u.unit FROM sales_followups f JOIN users u ON u.id=f.employee_id'
+  if u['role']=='sales_employee':rows=d.all(base+' WHERE f.employee_id=? ORDER BY f.followup_at ASC',(u['id'],))
+  elif u['role']=='sales_manager':rows=d.all(base+' WHERE u.unit=? ORDER BY f.followup_at ASC',(u['unit'],))
+  else:rows=d.all(base+' ORDER BY f.followup_at ASC')
+  return response(200,rows)
+ if path=='/api/sales-followups' and method=='POST':
+  if u['role']!='sales_employee':raise Error(403,'Only sales representatives can add follow-ups.')
+  b=body(e);customer_name=strfield(b.get('customer_name',''),180);followup_at=strfield(b.get('followup_at',''),16);notes=strfield(b.get('notes',''),1000)
+  try:
+   parsed=datetime.datetime.fromisoformat(followup_at)
+   if parsed.strftime('%Y-%m-%dT%H:%M')!=followup_at:raise ValueError()
+  except Exception:raise Error(400,'Enter a valid follow-up date and time.')
+  if not customer_name:raise Error(400,'Customer name is required.')
+  stamp=iso();fid=str(uuid.uuid4())
+  d.q('INSERT INTO sales_followups(id,employee_id,customer_name,followup_at,notes,created,updated) VALUES(?,?,?,?,?,?,?)',(fid,u['id'],customer_name,followup_at,notes,stamp,stamp))
+  audit(d,u,'sales_followup_created',u['id'],customer_name)
+  return response(201,{'id':fid,'ok':True})
+ if path.startswith('/api/sales-followups/') and method in {'PUT','DELETE'}:
+  if u['role']!='sales_employee':raise Error(403,'Only the owner can manage this follow-up.')
+  fid=path.rsplit('/',1)[-1];existing=d.one('SELECT * FROM sales_followups WHERE id=?',(fid,))
+  if not existing:raise Error(404,'Follow-up not found.')
+  if existing['employee_id']!=u['id']:raise Error(403,'Forbidden.')
+  if method=='DELETE':
+   d.q('DELETE FROM sales_followups WHERE id=?',(fid,));audit(d,u,'sales_followup_deleted',u['id'],existing['customer_name'])
+   return response(200,{'ok':True})
+  b=body(e);customer_name=strfield(b.get('customer_name',''),180);followup_at=strfield(b.get('followup_at',''),16);notes=strfield(b.get('notes',''),1000)
+  try:
+   parsed=datetime.datetime.fromisoformat(followup_at)
+   if parsed.strftime('%Y-%m-%dT%H:%M')!=followup_at:raise ValueError()
+  except Exception:raise Error(400,'Enter a valid follow-up date and time.')
+  if not customer_name:raise Error(400,'Customer name is required.')
+  stamp=iso();d.q('UPDATE sales_followups SET customer_name=?,followup_at=?,notes=?,updated=? WHERE id=?',(customer_name,followup_at,notes,stamp,fid))
+  audit(d,u,'sales_followup_updated',u['id'],customer_name)
+  return response(200,{'ok':True})
  if path=='/api/directory' and method=='GET':
   people=d.all('SELECT id,name,unit,role,active FROM users WHERE active=1')
   if u['role'] not in {'ceo','deputy'}:people=[p for p in people if p['unit']==u['unit'] and p['role']!='ceo' or p['id']==u['id']]
