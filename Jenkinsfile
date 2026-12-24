@@ -11,6 +11,7 @@ pipeline {
             steps {
                 sh '''
                     test -f app.py
+                    test -f reports.py
                     test -f wsgi.py
                     test -f Dockerfile
                     test -f compose.yaml
@@ -33,7 +34,7 @@ pipeline {
                     docker run --rm \
                       -v "$WORKSPACE/static:/src:ro" \
                       node:22-alpine \
-                      sh -lc "node --check /src/app.js && node --check /src/employee.js && node --check /src/manager.js"
+                      sh -lc "node --check /src/app.js && node --check /src/daily.js && node --check /src/employee.js && node --check /src/manager.js"
                 '''
             }
         }
