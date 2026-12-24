@@ -96,7 +96,9 @@ SCHEMA=[
 """CREATE INDEX IF NOT EXISTS personal_meetings_owner_date ON personal_meetings(owner_id,meeting_date,meeting_time)""",
 """CREATE INDEX IF NOT EXISTS records_unit_category ON records(unit,category)""",
 """CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires)""",
-"""CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,count INTEGER NOT NULL)"""
+"""CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,count INTEGER NOT NULL)""",
+"""CREATE TABLE IF NOT EXISTS daily_sales_reports(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),report_date TEXT NOT NULL,new_customers INTEGER NOT NULL DEFAULT 0,calls INTEGER NOT NULL DEFAULT 0,meetings INTEGER NOT NULL DEFAULT 0,pricing_requests INTEGER NOT NULL DEFAULT 0,quotations_sent INTEGER NOT NULL DEFAULT 0,opportunity_value REAL NOT NULL DEFAULT 0,created TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(employee_id,report_date))""",
+"""CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
 def init_db():
  with db() as d:
@@ -245,6 +247,41 @@ def handle(d,e):
   cur=d.q('UPDATE records SET title=?,status=?,due=?,assigned_id=?,payload=?,updated=?,version=version+1 WHERE id=? AND version=?',(r[2],r[3],r[4],r[5],r[6],iso(),rid,old['version']))
   if cur.rowcount!=1:raise Error(409,'Record changed. Refresh and try again.')
   audit(d,u,'record_update',rid,old['status']+' -> '+r[3]);return response(200,{'ok':True})
+ if path=='/api/daily-sales' and method=='GET':
+  if u['role'] not in {'sales_employee','sales_manager','ceo','deputy'}:raise Error(403,'Sales reports unavailable.')
+  if u['role']=='sales_employee':
+   rows=d.all('SELECT r.*,users.name,users.unit FROM daily_sales_reports r JOIN users ON users.id=r.employee_id WHERE r.employee_id=? ORDER BY r.report_date DESC',(u['id'],))
+  elif u['role']=='sales_manager':
+   rows=d.all('SELECT r.*,users.name,users.unit FROM daily_sales_reports r JOIN users ON users.id=r.employee_id WHERE users.unit=? ORDER BY r.report_date DESC',(u['unit'],))
+  else:
+   rows=d.all('SELECT r.*,users.name,users.unit FROM daily_sales_reports r JOIN users ON users.id=r.employee_id ORDER BY r.report_date DESC')
+  return response(200,rows)
+ if path=='/api/daily-sales' and method=='POST':
+  if u['role']!='sales_employee':raise Error(403,'Only sales employees can submit daily reports.')
+  b=body(e)
+  report_date=strfield(b.get('report_date',''),10)
+  try:
+   parsed=datetime.date.fromisoformat(report_date)
+   if parsed.isoformat()!=report_date:raise ValueError()
+  except ValueError:raise Error(400,'Enter a valid report date.')
+  fields=('new_customers','calls','meetings','pricing_requests','quotations_sent')
+  values=[]
+  for key in fields:
+   value=b.get(key,0)
+   if isinstance(value,bool):raise Error(400,'Daily activity counts must be whole numbers.')
+   try:
+    number=int(value)
+    if number<0 or number>1000000 or str(number)!=str(value).strip():raise ValueError()
+   except (ValueError,TypeError,AttributeError):raise Error(400,'Daily activity counts must be whole numbers.')
+   values.append(number)
+  try:
+   opportunity_value=float(b.get('opportunity_value',0) or 0)
+   if not 0<=opportunity_value<=1e12:raise ValueError()
+  except (ValueError,TypeError):raise Error(400,'Invalid opportunity value.')
+  stamp=iso()
+  d.q('INSERT INTO daily_sales_reports(id,employee_id,report_date,new_customers,calls,meetings,pricing_requests,quotations_sent,opportunity_value,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(employee_id,report_date) DO UPDATE SET new_customers=excluded.new_customers,calls=excluded.calls,meetings=excluded.meetings,pricing_requests=excluded.pricing_requests,quotations_sent=excluded.quotations_sent,opportunity_value=excluded.opportunity_value,updated=excluded.updated',(str(uuid.uuid4()),u['id'],report_date,*values,opportunity_value,stamp,stamp))
+  audit(d,u,'daily_sales_report_save',u['id'],report_date)
+  return response(200,{'ok':True,'report_date':report_date})
  if path=='/api/directory' and method=='GET':
   people=d.all('SELECT id,name,unit,role,active FROM users WHERE active=1')
   if u['role'] not in {'ceo','deputy'}:people=[p for p in people if p['unit']==u['unit'] and p['role']!='ceo' or p['id']==u['id']]
