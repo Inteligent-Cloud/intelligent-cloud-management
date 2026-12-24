@@ -316,3 +316,6 @@ html[dir="rtl"] select {
 
 /* Sales and employee workspaces: hide the My Tasks sidebar entry. */
 .shell.employee .nav button[data-page="agenda"]{display:none}
+
+/* Daily report review dialog */
+.reportDialog{width:min(750px,96vw)}.reportDialog dt{color:var(--muted);font-size:13px}.reportDialog dd{white-space:pre-wrap;margin:4px 0 16px;overflow-wrap:anywhere}.reportDialog textarea{min-height:66px}
