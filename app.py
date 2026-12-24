@@ -264,6 +264,7 @@ def handle(d,e):
    parsed=datetime.date.fromisoformat(report_date)
    if parsed.isoformat()!=report_date:raise ValueError()
   except ValueError:raise Error(400,'Enter a valid report date.')
+  if parsed>datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).date():raise Error(400,'A daily report cannot be dated in the future.')
   fields=('new_customers','calls','meetings','pricing_requests','quotations_sent')
   values=[]
   for key in fields:
