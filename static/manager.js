@@ -96,12 +96,12 @@ function managerDashboard(){
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
  '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+panel('Next seven days',list(open.filter(x=>x.due>day&&x.due<=addDays(day,7)),'Nothing scheduled.'))+'</div>'+panel('Recent activity',recentActivity(r),ceo()?viewAll('audit','','Activity log'):'')+'</div>'+
- panel('Employee performance',employeePerformance(r),'','section')+(['ceo','deputy','sales_manager'].includes(me.role)?dailySalesManagerPanel():'');
+ panel('Employee performance',employeePerformance(r),'','section');
 }
 /* Department managers: team view without company financials. */
 function teamOverview(){
  const r=selected();
- return panel('Department summaries',departmentSummary(r))+(panel('Employee performance',employeePerformance(r),'','section'))+(['ceo','deputy','sales_manager'].includes(me.role)?dailySalesManagerPanel():'')+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
+ return panel('Department summaries',departmentSummary(r))+(panel('Employee performance',employeePerformance(r),'','section'))+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
 }
 function overview(){
  const r=selected(),rev=r.filter(x=>x.category==='finance'&&x.payload.type==='Revenue'),cost=r.filter(x=>x.category==='finance'&&x.payload.type==='Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won'),show=(a,k)=>a.length?money(sumOf(a,k)):'—';
