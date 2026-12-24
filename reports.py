@@ -27,13 +27,15 @@ def handle_report(d,u,e,body,Error,audit,iso):
  if e["REQUEST_METHOD"]=="GET":
   q=parse_qs(e.get("QUERY_STRING",""));start=date(q.get("from",[today])[0]);end=date(q.get("to",[start])[0])
   if not 0<=(dt.date.fromisoformat(end)-dt.date.fromisoformat(start)).days<=31:fail(400,"Select up to 32 days")
+  # Close prior-day accountant drafts at the Riyadh day boundary.
+  d.q("UPDATE daily_reports SET stage='Submitted',updated=?,revision=revision+1 WHERE stage='Draft' AND workday<? AND author IN (SELECT id FROM users WHERE role='accountant')",(iso(),today))
   team=[];items=[]
   for v in d.all("SELECT id,name,role,unit,active FROM users ORDER BY name"):
    mine=v["id"]==u["id"]
    if not mine and not reviewable(u,v):continue
    v["reviewer"]=ROUTE[v["role"]];v["fields"]=fields(v["role"]);team.append(v)
    for r in d.all("SELECT * FROM daily_reports WHERE author=? AND workday BETWEEN ? AND ? ORDER BY workday DESC",(v["id"],start,end)):
-    if not mine and r["stage"]=="Draft":continue
+    if not mine and r["stage"]=="Draft" and v["role"]!="accountant":continue
     r["content"]=json.loads(r["content"]);items.append(r)
   return 200,dict(team=team,items=items,fields=fields(u["role"])),[]
  if e["REQUEST_METHOD"]!="POST":fail(405,"Invalid method")
@@ -45,7 +47,10 @@ def handle_report(d,u,e,body,Error,audit,iso):
  if b.get("revision")!=rev:fail(409,"Report changed. Reload before editing.")
  stage=b.get("stage")
  if target==u["id"]:
-  if stage not in ("Draft","Submitted") or old and old["stage"] not in ("Draft","Returned"):fail(403,"Report locked")
+  if u["role"]=="accountant":
+   if day!=today:fail(403,"انتهى وقت تعديل التقرير اليومي.")
+   if stage not in ("Draft","Submitted"):fail(403,"Invalid report action")
+  elif stage not in ("Draft","Submitted") or old and old["stage"] not in ("Draft","Returned"):fail(403,"Report locked")
   obj=b.get("content");feedback=old["feedback"] if old else ""
   if not isinstance(obj,dict):fail(400,"Invalid details")
   clean={}
@@ -60,7 +65,7 @@ def handle_report(d,u,e,body,Error,audit,iso):
     if not n.is_finite() or n<0 or n>10**12 or n.as_tuple().exponent < -2 or key.endswith(" %") and n>100 or key.endswith(" #") and key!="Hours #" and n!=int(n) or key=="Hours #" and n>24:fail(400,key)
    if key=="Follow-up date":val=date(val)
    clean[key]=val
-  if stage=="Submitted" and u["role"]=="accountant" and any(k not in clean for k in fields("accountant")):fail(400,"يرجى إدخال قيمة لكل بند، واكتب 0 إذا لم توجد حركة.")
+  if u["role"]=="accountant" and any(k not in clean for k in fields("accountant")):fail(400,"يرجى إدخال قيمة لكل بند، واكتب 0 إذا لم توجد حركة.")
   if stage=="Submitted" and u["role"]!="accountant" and not all(clean.get(k) for k in ("Results","Next working day")):fail(400,"Enter results and next working day.")
   def derived(key,a,b,op):
    if a in clean and b in clean:clean[key]=str(op(Decimal(clean[a]),Decimal(clean[b])))
@@ -76,7 +81,7 @@ def handle_report(d,u,e,body,Error,audit,iso):
     clean[dept+" shared SAR"]=str(share)
     derived(dept+" result SAR",dept+" revenue SAR",dept+" costs SAR",lambda a,b:a-b-share)
   content=json.dumps(clean,ensure_ascii=False)
-  if u["role"]=="ceo":stage="Draft"
+  if u["role"] in ("ceo","accountant"):stage="Draft"
  else:
   if not old or old["stage"]!="Submitted" or stage not in ("Approved","Returned"):fail(403,"Not awaiting review")
   feedback=b.get("feedback","")
