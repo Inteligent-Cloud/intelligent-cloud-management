@@ -31,7 +31,7 @@ def handle_report(d,u,e,body,Error,audit,iso):
   for v in d.all("SELECT id,name,role,unit,active FROM users ORDER BY name"):
    mine=v["id"]==u["id"]
    if not mine and not reviewable(u,v):continue
-   v["reviewer"]=ROUTE[v["role"]];team.append(v)
+   v["reviewer"]=ROUTE[v["role"]];v["fields"]=fields(v["role"]);team.append(v)
    for r in d.all("SELECT * FROM daily_reports WHERE author=? AND workday BETWEEN ? AND ? ORDER BY workday DESC",(v["id"],start,end)):
     if not mine and r["stage"]=="Draft":continue
     r["content"]=json.loads(r["content"]);items.append(r)
