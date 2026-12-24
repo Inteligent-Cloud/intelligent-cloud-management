@@ -53,7 +53,24 @@ function recentActivity(rows){
  return '<ul class="activity">'+recent.map(x=>'<li><i class="activity-icon">'+icon(x.category)+'</i><div><button class="textlink" data-edit="'+esc(x.id)+'">'+esc(x.title)+'</button><small>'+(x.version>1?'Updated':'Created')+' · '+esc(labels[x.category])+' · '+esc(new Date(x.updated).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</small></div>'+pill(x.status)+'</li>').join('')+'</ul>'
 }
 
-function managerDashboard(){
+
+function dailySalesManagerPanel(){
+ const from=reportFrom||'',to=reportTo||'';
+ const rows=dailySalesReports.filter(x=>(!from||x.report_date>=from)&&(!to||x.report_date<=to));
+ const total=k=>rows.reduce((s,x)=>s+Number(x[k]||0),0);
+ const body=rows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>New customers</th><th>Calls</th><th>Meetings</th><th>Pricing requests</th><th>Quotations sent</th><th>Opportunity value (SAR)</th></tr></thead><tbody>'+rows.map(x=>'<tr><td data-label="Date">'+esc(niceDate(x.report_date))+'</td><td data-label="Employee" class="title"><b>'+esc(x.name)+'</b></td><td data-label="New customers">'+x.new_customers+'</td><td data-label="Calls">'+x.calls+'</td><td data-label="Meetings">'+x.meetings+'</td><td data-label="Pricing requests">'+x.pricing_requests+'</td><td data-label="Quotations sent">'+x.quotations_sent+'</td><td data-label="Opportunity value">'+money(x.opportunity_value)+'</td></tr>').join('')+'</tbody></table></div>':empty('No daily sales reports for this date range.');
+ const controls='<div class="toolbar"><label class="field">From <input type="date" id="salesReportFrom" value="'+esc(from)+'"></label><label class="field">To <input type="date" id="salesReportTo" value="'+esc(to)+'"></label><button class="light" data-sales-filter>Apply dates</button><button class="light" data-sales-export '+(!rows.length?'disabled':'')+'>Download CSV</button></div>';
+ const totals='<div class="grid figures">'+metric('New customers contacted',total('new_customers'),'Selected period')+metric('Calls',total('calls'),'Selected period')+metric('Meetings',total('meetings'),'Selected period')+metric('Pricing requests',total('pricing_requests'),'Selected period')+metric('Quotations sent',total('quotations_sent'),'Selected period')+metric('Opportunity value',money(total('opportunity_value')),'Selected period')+'</div>';
+ return panel('Daily sales activity reports',controls+totals+body);
+}
+function exportDailySalesCSV(rows){
+ const keys=['report_date','name','unit','new_customers','calls','meetings','pricing_requests','quotations_sent','opportunity_value'];
+ const safe=v=>'"'+String(v??'').replace(/^[\\s]*[=+@-]/,"'function managerDashboard(){").replace(/"/g,'""')+'"';
+ const content=[keys.join(','),...rows.map(x=>keys.map(k=>safe(x[k])).join(','))].join('\\r\\n');
+ const url=URL.createObjectURL(new Blob(['\\ufeff',content],{type:'text/csv'})),a=document.createElement('a');
+ a.href=url;a.download='Intelligent-Cloud-Daily-Sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+\nfunction managerDashboard(){
  const r=selected(), open=r.filter(isOpen), tasks=r.filter(x=>x.category==='agenda'), due=open.filter(x=>x.due===day), late=open.filter(x=>x.due&&x.due<day), approvals=r.filter(x=>x.category==='approvals'&&x.status==='Pending'), review=tasks.filter(x=>x.status==='Needs review');
  const moneyRows=type=>r.filter(x=>x.category==='finance'&&x.payload.type===type);
  const revenue=moneyRows('Revenue'),cost=moneyRows('Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won');
@@ -69,12 +86,12 @@ function managerDashboard(){
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
  '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+panel('Next seven days',list(open.filter(x=>x.due>day&&x.due<=addDays(day,7)),'Nothing scheduled.'))+'</div>'+panel('Recent activity',recentActivity(r),ceo()?viewAll('audit','','Activity log'):'')+'</div>'+
- panel('Employee performance',employeePerformance(r),'','section');
+ panel('Employee performance',employeePerformance(r),'','section')+dailySalesManagerPanel();
 }
 /* Department managers: team view without company financials. */
 function teamOverview(){
  const r=selected();
- return panel('Department summaries',departmentSummary(r))+panel('Employee performance',employeePerformance(r),'','section')+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
+ return panel('Department summaries',departmentSummary(r))+panel('Employee performance',employeePerformance(r),'','section')+dailySalesManagerPanel()+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
 }
 function overview(){
  const r=selected(),rev=r.filter(x=>x.category==='finance'&&x.payload.type==='Revenue'),cost=r.filter(x=>x.category==='finance'&&x.payload.type==='Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won'),show=(a,k)=>a.length?money(sumOf(a,k)):'—';
