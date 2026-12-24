@@ -269,6 +269,7 @@ def handle(d,e):
   values=[]
   for key in fields:
    value=b.get(key,0)
+   if value in ('',None):value=0
    if isinstance(value,bool):raise Error(400,'Daily activity counts must be whole numbers.')
    try:
     number=int(value)
