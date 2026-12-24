@@ -313,3 +313,6 @@ html[dir="rtl"] select {
   direction: rtl;
   text-align: right;
 }
+
+/* Sales and employee workspaces: hide the My Tasks sidebar entry. */
+.shell.employee .nav button[data-page="agenda"]{display:none}
