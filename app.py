@@ -4,6 +4,7 @@ from pathlib import Path
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs
 from contextlib import contextmanager
+import reports
 
 ROOT=Path(__file__).resolve().parent
 UNITS=['Corporate','Hardware & Software','Cloud Services']
@@ -89,6 +90,7 @@ def db():
 
 SCHEMA=[
 """CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,username TEXT UNIQUE NOT NULL,name TEXT NOT NULL,role TEXT NOT NULL,unit TEXT NOT NULL,password TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,must_change INTEGER NOT NULL DEFAULT 1)""",
+ reports.SCHEMA,
 """CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),csrf TEXT NOT NULL,expires BIGINT NOT NULL)""",
 """CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,category TEXT NOT NULL,unit TEXT NOT NULL,title TEXT NOT NULL,status TEXT NOT NULL,due TEXT NOT NULL,owner_id TEXT NOT NULL REFERENCES users(id),assigned_id TEXT REFERENCES users(id),payload TEXT NOT NULL,created TEXT NOT NULL,updated TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1)""",
 """CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,entity TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL)""",
@@ -234,6 +236,7 @@ def handle(d,e):
   d.q('UPDATE users SET password=?,must_change=0 WHERE id=?',(password_hash(b.get('new','')),u['id']))
   d.q('DELETE FROM sessions WHERE user_id=? AND token<>?',(u['id'],digest(token)));audit(d,u,'password_change',u['id']);return response(200,{'ok':True})
  if u['must_change']:raise Error(403,'Change temporary password first.')
+ if path=='/api/reports':return reports.handle_report(d,u,e,body,Error,audit,iso)
  if path=='/api/records' and method=='GET':
   rows=d.all('SELECT * FROM records ORDER BY updated DESC')
   return response(200,[record_public(r) for r in rows if can_read(u,r)])
@@ -426,7 +429,7 @@ def application(e,start_response):
  try:
   path=e.get('PATH_INFO','/')
   if not path.startswith('/api/'):
-   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/daily.js':('daily.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
    if path not in files or e['REQUEST_METHOD']!='GET':raise Error(404,'Not found.')
    name,typ=files[path];raw=(ROOT/'static'/name).read_bytes();status=200;headers=[]
   else:
