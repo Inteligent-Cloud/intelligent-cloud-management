@@ -484,7 +484,7 @@ def application(e,start_response):
  try:
   path=e.get('PATH_INFO','/')
   if not path.startswith('/api/'):
-   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/daily.js':('daily.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/sales-manager.js':('sales-manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/daily.js':('daily.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
    if path not in files or e['REQUEST_METHOD']!='GET':raise Error(404,'Not found.')
    name,typ=files[path];raw=(ROOT/'static'/name).read_bytes();status=200;headers=[]
   else:
