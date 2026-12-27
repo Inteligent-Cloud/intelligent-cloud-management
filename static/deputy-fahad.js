@@ -11,7 +11,7 @@ async function fetchDeputyFahadBoard(){
 }
 function deputyFahadField(label,key,readOnly=false,type='number'){
  const d=deputyFahadBoardData||(deputyFahadBoardData=emptyDeputyFahadBoard()),value=String(d[key]??'');
- const shown=readOnly?'<strong class="deputy-value">'+(esc(value)||'—')+(type==='number'&&value?' SAR':'')+'</strong>':type==='textarea'?'<textarea data-fahad-key="'+key+'" rows="3" maxlength="5000">'+esc(value)+'</textarea>':'<input data-fahad-key="'+key+'" type="number" min="0" step="any" value="'+esc(value)+'" placeholder="0.00">';
+ const shown=readOnly?'<strong class="deputy-value">'+(esc(value)||'—')+(type==='number'&&value?' SAR':'')+'</strong>':type==='textarea'?'<textarea data-fahad-key="'+key+'" rows="3" maxlength="5000">'+esc(value)+'</textarea>':'<input data-fahad-key="'+key+'" type="number" min="'+(['net_liquidity_30d','hardware_software_profitability','cloud_profitability'].includes(key)?'-1000000000000':'0')+'" step="any" value="'+esc(value)+'" placeholder="0.00">';
  return '<div class="metric deputy-field"><span>'+label+'</span>'+shown+'</div>';
 }
 function deputyFahadSection(title,fields,tab){return '<section class="panel board-section deputy-tab-panel" data-fahad-panel="'+tab+'" '+(deputyFahadActiveTab===tab?'':'hidden')+'><div class="panelhead"><h2>'+title+'</h2></div><div class="grid board-kpis">'+fields+'</div></section>'}
