@@ -25,4 +25,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('change',e=>{if(e.target.id==='workday'&&e.target.value){day=e.target.value;reportRefresh()}},true);
 
 // Keep the manager's open Daily Reports page synchronized with live accountant updates.
-setInterval(async()=>{if(page!=='daily'||document.hidden||!['ceo','deputy'].includes(me?.role))return;try{const next=await fetchReports();if(JSON.stringify(next)!==JSON.stringify(reports)){reports=next;render()}}catch(e){}},10000);
+setInterval(async()=>{if(page!=='daily'||document.hidden||!['ceo','deputy','sales_manager','cloud_manager'].includes(me?.role))return;try{const next=await fetchReports();if(JSON.stringify(next)!==JSON.stringify(reports)){reports=next;render()}}catch(e){}},10000);
