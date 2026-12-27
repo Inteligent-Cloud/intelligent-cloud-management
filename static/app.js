@@ -212,6 +212,11 @@ const arText = {
 
 };
 
+
+Object.assign(arText,{
+ "Dashboard":"لوحة التحكم","Executive overview":"نظرة عامة تنفيذية","Sales Manager Dashboard":"لوحة مدير المبيعات","Cloud Operations Manager Dashboard":"لوحة مدير العمليات السحابية","Tasks & assignments":"المهام والتكليفات","Tasks overview":"نظرة عامة على المهام","Manage tasks":"إدارة المهام","Executive calendar":"التقويم التنفيذي","Today’s meetings":"اجتماعات اليوم","New meeting":"اجتماع جديد","No meetings scheduled for this day.":"لا توجد اجتماعات مجدولة لهذا اليوم.","No meetings scheduled for this week.":"لا توجد اجتماعات مجدولة لهذا الأسبوع.","No meetings scheduled for this month.":"لا توجد اجتماعات مجدولة لهذا الشهر.","Today’s actions":"مهام اليوم","Scheduled for ":"مجدول بتاريخ ","Overdue work":"المهام المتأخرة","Requires attention":"تتطلب المتابعة","Pending approvals":"الموافقات المعلقة","Awaiting your decision":"بانتظار قرارك","Awaiting CEO decision":"بانتظار قرار المدير التنفيذي","Awaiting task review":"مهام بانتظار المراجعة","Submitted by employees":"مرسلة من الموظفين","Company performance":"أداء الشركة","Recorded revenue":"الإيرادات المسجلة","All recorded dates":"كل التواريخ المسجلة","Recorded profit":"الأرباح المسجلة","Revenue less recorded costs":"الإيرادات مطروحاً منها التكاليف المسجلة","Sales pipeline":"الفرص البيعية","Won MRR":"الإيراد الشهري المتكرر للصفقات المكتسبة","Monthly recurring revenue":"الإيراد الشهري المتكرر","Sales pipeline":"مسار المبيعات","Tasks overview":"نظرة عامة على المهام","Total tasks":"إجمالي المهام","Awaiting review":"بانتظار المراجعة","Department summaries":"ملخصات الأقسام","Executive calendar":"التقويم التنفيذي","Today’s executive actions":"مهام المدير التنفيذي اليوم","No actions scheduled for this day.":"لا توجد مهام مجدولة لهذا اليوم.","Overdue commitments":"الالتزامات المتأخرة","No overdue work recorded.":"لا توجد التزامات متأخرة مسجلة.","Next seven days":"الأيام السبعة القادمة","Nothing scheduled.":"لا توجد مهام مجدولة.","Recent activity":"النشاط الأخير","Activity log":"سجل النشاط","Employee performance":"أداء الموظفين","Load daily routine":"تحميل المهام اليومية","Assign task":"إسناد مهمة","Company-wide operational status":"حالة العمليات على مستوى الشركة","Good day, ":"مرحباً، ","Sunday":"الأحد","Monday":"الاثنين","Tuesday":"الثلاثاء","Wednesday":"الأربعاء","Thursday":"الخميس","Friday":"الجمعة","Saturday":"السبت","Today":"اليوم","Weekly":"أسبوعي","Monthly":"شهري","Daily":"يومي","Open":"فتح","Review":"مراجعة","Approve":"اعتماد","View all":"عرض الكل","No tasks waiting for review.":"لا توجد مهام بانتظار المراجعة.","Tasks":"المهام","All":"الكل","Overdue":"متأخر","Management":"الإدارة","My workspace":"مساحة عملي","Management /":"الإدارة /","Good day":"مرحباً","All units":"كل الأقسام","Hardware & Software":"الأجهزة والبرمجيات","Cloud Services":"الخدمات السحابية","Company-wide":"على مستوى الشركة","Today’s meetings":"اجتماعات اليوم","Executive overview":"نظرة عامة تنفيذية","Recorded totals across all dates; no financial amounts are inferred.":"الإجماليات المسجلة عبر جميع التواريخ؛ لا يتم افتراض أي مبالغ مالية.","Revenue":"الإيرادات","Recorded finance entries":"قيود مالية مسجلة","Open sales":"فرص البيع المفتوحة","Pipeline value":"قيمة الفرص البيعية","Business unit results":"نتائج وحدات الأعمال","Management risks":"مخاطر الإدارة","No open risks recorded.":"لا توجد مخاطر مفتوحة مسجلة.","Revenue & cost trend":"اتجاه الإيرادات والتكاليف","Select date":"اختر التاريخ","New task":"مهمة جديدة","Create employee account":"إنشاء حساب موظف","Employee accounts":"حسابات الموظفين","Full name":"الاسم الكامل","Role":"الدور الوظيفي","Temporary password (at least 8 characters)":"كلمة مرور مؤقتة (8 أحرف على الأقل)","Create user":"إنشاء مستخدم","Username":"اسم المستخدم","Unit":"الوحدة","Active":"نشط","Manage":"إدارة","Yes":"نعم","No":"لا","Deactivate":"إلغاء التفعيل","Activate":"تفعيل","Reset password":"إعادة تعيين كلمة المرور","Nothing matches these filters.":"لا توجد نتائج تطابق عوامل التصفية.","No tasks have been assigned to you yet.":"لم يتم إسناد مهام إليك حتى الآن.","No records in this view yet.":"لا توجد سجلات في هذا العرض حتى الآن.","Search tasks":"بحث في المهام","Search records":"بحث في السجلات","All priorities":"كل مستويات الأولوية","Everyone":"الجميع","Unassigned":"غير مسند","All statuses":"كل الحالات","Export CSV":"تصدير CSV","Task":"المهمة","Assigned to":"مسند إلى","Department":"القسم","Priority":"الأولوية","Due date":"تاريخ الاستحقاق","Actions":"الإجراءات","Action":"الإجراء","Start":"بدء","Done":"تم","Submit for review":"إرسال للمراجعة","Needs review":"بحاجة إلى مراجعة","In progress":"قيد التنفيذ","High":"مرتفع","Medium":"متوسط","Low":"منخفض","Good day, Musaad":"مرحباً، مساعد","Dashboard":"لوحة التحكم","Executive calendar":"التقويم التنفيذي","Company performance":"أداء الشركة","Sales pipeline":"مسار المبيعات","Today’s executive actions":"مهام المدير التنفيذي اليوم","Department summaries":"ملخصات الأقسام","Recorded revenue":"الإيرادات المسجلة","Recorded profit":"الأرباح المسجلة","All recorded dates":"كل التواريخ المسجلة","Refresh":"تحديث","English":"الإنجليزية"
+});
+
 function applyLanguage(){
  const ar=localStorage.getItem('ic-language')==='ar';
  document.documentElement.lang=ar?'ar':'en';
@@ -225,10 +230,18 @@ function applyLanguage(){
  while(n=walker.nextNode()){
    const raw=n.nodeValue;
    const t=raw.trim();
-   if(ar && arText[t]) n.nodeValue=raw.replace(t,arText[t]);
-   else if(!ar){
-     const en=Object.keys(arText).find(k=>arText[k]===t);
-     if(en)n.nodeValue=raw.replace(t,en);
+   if(ar){
+     let translated=raw;
+     for(const [en,translatedText] of Object.entries(arText).sort((a,b)=>b[0].length-a[0].length)){
+       if(translated.includes(en))translated=translated.split(en).join(translatedText);
+     }
+     if(translated!==raw)n.nodeValue=translated;
+   }else{
+     let translated=raw;
+     for(const [en,translatedText] of Object.entries(arText).sort((a,b)=>b[1].length-a[1].length)){
+       if(translated.includes(translatedText))translated=translated.split(translatedText).join(en);
+     }
+     if(translated!==raw)n.nodeValue=translated;
    }
  }
  root.querySelectorAll('input,textarea,button,select').forEach(el=>{
