@@ -221,6 +221,7 @@ Object.assign(arText,{
 Object.assign(arText,{
  "Fahad · Live Dashboard":"لوحة فهد المباشرة",
  "Fahad · Deputy GM Live Dashboard":"فهد · لوحة نائب المدير المباشرة",
+ "Deputy":"نائب المدير العام",
  "Daily":"يومي",
  "Immediate":"فوري",
  "Weekly":"أسبوعي",
