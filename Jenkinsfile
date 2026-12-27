@@ -15,6 +15,7 @@ pipeline {
                     test -f wsgi.py
                     test -f Dockerfile
                     test -f compose.yaml
+                    test -f static/deputy-fahad.js
                     echo "Source validation successful"
                 '''
             }
@@ -34,7 +35,7 @@ pipeline {
                     docker run --rm \
                       -v "$WORKSPACE/static:/src:ro" \
                       node:22-alpine \
-                      sh -lc "node --check /src/app.js && node --check /src/daily.js && node --check /src/employee.js && node --check /src/manager.js && node --check /src/sales-manager.js && node --check /src/cloud-manager.js"
+                      sh -lc "node --check /src/app.js && node --check /src/daily.js && node --check /src/employee.js && node --check /src/manager.js && node --check /src/sales-manager.js && node --check /src/cloud-manager.js && node --check /src/deputy-fahad.js"
                 '''
             }
         }
