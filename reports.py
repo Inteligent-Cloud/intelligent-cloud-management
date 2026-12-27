@@ -17,7 +17,14 @@ COMMON=["Results","Unfinished work and reasons","Blockers","Decision needed","Ne
 SCHEMA="""CREATE TABLE IF NOT EXISTS daily_reports(author TEXT REFERENCES users(id),workday TEXT,stage TEXT NOT NULL,content TEXT NOT NULL,feedback TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL,PRIMARY KEY(author,workday))"""
 def fields(role): return FIELDS[role].split("|")+( [] if role=="accountant" else COMMON )
 def reviewable(u,v):
- return u["id"]!=v["id"] and v["role"]!="ceo" and (u["role"]=="ceo" or ROUTE[v["role"]]==u["role"] and (u["role"]=="deputy" or u["unit"]==v["unit"]))
+ if u["id"]==v["id"] or v["role"]=="ceo":return False
+ if u["role"]=="ceo":return True
+ if u["role"]=="deputy":return ROUTE[v["role"]]=="deputy"
+ # Department managers are mapped to their business unit; do not let a
+ # stale/misconfigured manager profile unit hide the reports of their team.
+ department={"sales_manager":"Hardware & Software","cloud_manager":"Cloud Services"}.get(u["role"])
+ if department:return ROUTE[v["role"]]==u["role"] and v["unit"]==department
+ return ROUTE[v["role"]]==u["role"] and u["unit"]==v["unit"]
 def handle_report(d,u,e,body,Error,audit,iso):
  def fail(code,msg): raise Error(code,msg)
  def date(s):
