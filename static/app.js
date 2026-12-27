@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const UNITS=['Corporate','Hardware & Software','Cloud Services'], roles=['deputy','sales_manager','cloud_manager','sales_employee','cloud_engineer','accountant','employee'], labels={day:'Dashboard',daily:'Daily reports',overview:'Executive overview',agenda:'Tasks & assignments',approvals:'Approvals',finance:'Finance',collections:'Collections & payables',sales:'Sales pipeline',customers:'Customers',operations:'Operations',contracts:'Contracts & renewals',people:'Employee KPIs',targets:'Business targets',risks:'Risks & issues',meetings:'Meeting minutes',users:'User administration',audit:'Activity log',password:'Change password'};
+const UNITS=['Corporate','Hardware & Software','Cloud Services'], roles=['deputy','sales_manager','cloud_manager','sales_employee','cloud_engineer','accountant','employee'], labels={day:'Dashboard',daily:'Daily reports',overview:'Executive overview','sales-board':'Sales Manager Dashboard','cloud-board':'Cloud Manager Dashboard',agenda:'Tasks & assignments',approvals:'Approvals',finance:'Finance',collections:'Collections & payables',sales:'Sales pipeline',customers:'Customers',operations:'Operations',contracts:'Contracts & renewals',people:'Employee KPIs',targets:'Business targets',risks:'Risks & issues',meetings:'Meeting minutes',users:'User administration',audit:'Activity log',password:'Change password'};
 const statuses={agenda:['Open','In progress','Done','Needs review','Approved'],approvals:['Pending','Approved','Rejected'],finance:['Recorded','Outstanding','Collected','Paid'],collections:['Open','Partially settled','Settled','Disputed'],sales:['Lead','Assessment','Proposal','Negotiation','Won','Lost'],customers:['Prospect','Active','Inactive'],operations:['Not started','In progress','At risk','Complete'],contracts:['Active','Renewal pending','Expired','Closed'],people:['Active','Completed','Deferred'],targets:['Active','Completed','Deferred'],risks:['Open','Mitigating','Resolved'],meetings:['Scheduled','Actions pending','Closed']};
 const specifics={agenda:[['kind','Category',['CEO task','Meeting','Follow-up','Financial review','Sales review','Operations review','General task']],['priority','Priority',['High','Medium','Low']]],approvals:[['amount','Amount (SAR)','number']],finance:[['type','Type',['Revenue','Cost','Cash balance','Receivable']],['amount','Amount (SAR)','number']],collections:[['type','Direction',['Customer receivable','Supplier payable']],['company','Customer / supplier','text'],['amount','Invoice amount (SAR)','number'],['paid','Amount settled (SAR)','number']],sales:[['amount','Contract value (SAR)','number'],['mrr','Monthly recurring revenue (SAR)','number']],customers:[['contact','Contact person','text'],['phone','Phone','tel'],['email','Email','email']],operations:[],contracts:[['company','Customer / supplier','text'],['amount','Contract value (SAR)','number']],people:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],targets:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],risks:[['priority','Severity',['High','Medium','Low']]],meetings:[['time','Meeting time','time']]};
 const roleLabel=r=>r==='sales_employee'?'Sales Executive':r.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace('Ceo','CEO'), today=()=>{let x=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return x.year+'-'+x.month+'-'+x.day}, addDays=(d,n)=>{let x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
@@ -39,7 +39,7 @@ function dateControls(){return '<div class="datecontrols"><input type="date" id=
 /* ---------- Session ---------- */
 function loginView(){$('root').innerHTML='<div class="login"><div class="loginbox"><span class="logo">IC</span><h1>Intelligent Cloud</h1><p>Sign in to your personal workspace.</p><form id="login">'+field('username','Username','text','',true,true)+field('password','Password','password','',true,true)+'<p class="error" id="loginError" role="alert"></p><button class="primary">Sign in</button></form></div></div>';$('login').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='Signing in…';try{let r=await api('login','POST',Object.fromEntries(new FormData(e.target)));me=r.user;csrf=r.csrf;await boot()}catch(e){if($('loginError')){$('loginError').textContent=e.message;b.disabled=false;b.textContent='Sign in'}else fail(e)}}}
 function errorView(msg){$('root').innerHTML='<div class="login"><div class="loginbox"><span class="logo">IC</span><h1>Something went wrong</h1><p role="alert">'+esc(msg)+'</p><button class="primary" id="retry">Try again</button></div></div>';$('retry').onclick=start}
-async function boot(){let s=await api('me');me=s.user;if(me.role==='accountant')localStorage.setItem('ic-language','ar');csrf=s.csrf;categories=s.categories;const target=manager()?'/manager.html':'/employee.html';if(location.pathname!==target){location.replace(target);return}page=me.must_change?'password':'day';scope='All units';resetFilters();if(!me.must_change){busy=true;render();try{await reload(false)}catch(e){if(!me)return;loadError=e.message}busy=false}render();clearInterval(refreshTimer);clearInterval(boardRefreshTimer);refreshTimer=setInterval(()=>{if(me&&!me.must_change&&!$('editor').open&&['day','overview'].includes(page)&&!document.hidden)reload().catch(()=>{})},45000);if(['sales_manager','cloud_manager','ceo'].includes(me.role))boardRefreshTimer=setInterval(async()=>{if(me&&!me.must_change&&['day','overview'].includes(page)&&!document.hidden){try{let changed=false;if(['sales_manager','ceo'].includes(me.role))changed=(await fetchSalesManagerBoard())||changed;if(['cloud_manager','ceo'].includes(me.role))changed=(await fetchCloudManagerBoard())||changed;if(changed&&me.role==='ceo')render()}catch{}}},8000)}
+async function boot(){let s=await api('me');me=s.user;if(me.role==='accountant')localStorage.setItem('ic-language','ar');csrf=s.csrf;categories=s.categories;const target=manager()?'/manager.html':'/employee.html';if(location.pathname!==target){location.replace(target);return}page=me.must_change?'password':'day';scope='All units';resetFilters();if(!me.must_change){busy=true;render();try{await reload(false)}catch(e){if(!me)return;loadError=e.message}busy=false}render();clearInterval(refreshTimer);clearInterval(boardRefreshTimer);refreshTimer=setInterval(()=>{if(me&&!me.must_change&&!$('editor').open&&['day','overview','sales-board','cloud-board'].includes(page)&&!document.hidden)reload().catch(()=>{})},45000);if(['sales_manager','cloud_manager','ceo'].includes(me.role))boardRefreshTimer=setInterval(async()=>{if(me&&!me.must_change&&['day','overview','sales-board','cloud-board'].includes(page)&&!document.hidden){try{let changed=false;if(['sales_manager','ceo'].includes(me.role))changed=(await fetchSalesManagerBoard())||changed;if(['cloud_manager','ceo'].includes(me.role))changed=(await fetchCloudManagerBoard())||changed;if(changed&&me.role==='ceo')render()}catch{}}},8000)}
 async function reload(draw=true){const canDaily=['sales_employee','sales_manager','ceo','deputy'].includes(me?.role);const jobs=[api('records'),api('directory'),fetchReports()];if(canDaily){jobs.push(api('daily-sales'));jobs.push(api('sales-followups'));}const result=await Promise.all(jobs);records=result[0];directory=result[1];reports=result[2];dailySalesReports=canDaily?result[3]:[];salesFollowups=canDaily?result[4]:[];if(['sales_manager','ceo'].includes(me?.role))await fetchSalesManagerBoard();if(['cloud_manager','ceo'].includes(me?.role))await fetchCloudManagerBoard();loadError='';if(draw)render()}
 function resetFilters(tab=''){ui={q:'',status:tab,priority:'',assignee:''}}
 async function navigate(p,tab=''){page=p;resetFilters(tab);menuOpen=false;loadError='';window.scrollTo(0,0);const remote=['users','audit','my-meetings','daily'].includes(p);busy=remote;render();try{if(p==='daily')reports=await fetchReports();if(p==='users')userRows=await api('users');if(p==='audit')auditRows=await api('audit');if(p==='my-meetings')personalMeetings=await api('my-meetings')}catch(e){if(!me)return;loadError=e.message}if(remote&&page===p){busy=false;render()}}
@@ -104,6 +104,7 @@ function passwordView(){return panel(me.must_change?'Set your own password':'Cha
 function navGroups(){
  if(me.must_change)return [['Account',['password']]];
  if(['sales_manager','cloud_manager'].includes(me.role))return [['Workspace',['day']],['Account',['password']]];
+ if(ceo())return [['Workspace',['day','overview','sales-board','cloud-board','my-meetings']],['Work',['agenda','approvals','risks']],['Business',['sales','customers','operations','contracts']],['Finance',['finance','collections']],['Performance',['people','targets']],['Administration',['users','audit']],['Account',['password']]];
  const allowed=ks=>ks.filter(k=>categories.includes(k));
  return [['Workspace',['day','daily',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(manager()?['agenda','approvals','risks']:['approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
 }
@@ -111,7 +112,7 @@ const pageLabel=k=>k==='day'&&!manager()?'My work':k==='overview'&&!ceo()?'Team 
 function pageBody(){
  if(busy)return '<div class="skeleton" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
  if(loadError)return '<section class="panel errorstate" role="alert"><h2>Could not load this page</h2><p>'+esc(loadError)+'</p><button class="primary" id="retry">Try again</button></section>';
- return page==='my-meetings'?myMeetingsView():page==='daily'?reportBoard():page==='day'?dayView():page==='overview'?(ceo()?overview():teamOverview()):page==='users'?userView():page==='audit'?auditView():page==='password'?passwordView():recordsView()
+ return page==='my-meetings'?myMeetingsView():page==='daily'?reportBoard():page==='day'?dayView():page==='sales-board'?salesManagerBoardView():page==='cloud-board'?cloudManagerBoardView():page==='overview'?(ceo()?overview():teamOverview()):page==='users'?userView():page==='audit'?auditView():page==='password'?passwordView():recordsView()
 }
 function headingAction(){
  if(page==='my-meetings')return '<button class="primary" data-meeting-new>＋ New appointment</button>';if(!statuses[page]||page==='agenda'&&!manager())return '';
@@ -144,7 +145,64 @@ const arText = {
  "Sales":"المبيعات","Customers":"العملاء","Operations":"العمليات",
  "Contracts":"العقود","Collections":"التحصيلات","People":"الموظفون",
  "Targets":"الأهداف","Approvals":"الموافقات","Meetings":"الاجتماعات",
- "Risks":"المخاطر","Audit":"سجل المراجعة","Users":"المستخدمون", "Daily reports":"التقارير اليومية", "My work":"عملي", "My tasks":"مهامي", "Daily report":"التقرير اليومي", "Your daily work update":"التحديث اليومي للعمل", "Record your activity, results, blockers and next steps for your manager.":"سجّل بياناتك اليومية وأرسلها للمدير للمراجعة.", "Open daily report":"فتح التقرير اليومي", "Cash & invoices":"الحسابات والفواتير", "My workspace":"مساحة عملي", "Employee workspace":"مساحة الموظف", "Daily submissions":"التقارير اليومية", "Report history":"سجل التقارير", "Report date":"تاريخ التقرير", "Today":"اليوم", "Accountant":"محاسب", "Corporate":"الإدارة العامة"
+ "Risks":"المخاطر","Audit":"سجل المراجعة","Users":"المستخدمون", "Daily reports":"التقارير اليومية", "My work":"عملي", "My tasks":"مهامي", "Daily report":"التقرير اليومي", "Your daily work update":"التحديث اليومي للعمل", "Record your activity, results, blockers and next steps for your manager.":"سجّل بياناتك اليومية وأرسلها للمدير للمراجعة.", "Open daily report":"فتح التقرير اليومي", "Cash & invoices":"الحسابات والفواتير", "My workspace":"مساحة عملي", "Employee workspace":"مساحة الموظف", "Daily submissions":"التقارير اليومية", "Report history":"سجل التقارير", "Report date":"تاريخ التقرير", "Today":"اليوم", "Accountant":"محاسب", "Corporate":"الإدارة العامة",
+
+ "Sales Manager Dashboard":"لوحة مدير المبيعات","Cloud Manager Dashboard":"لوحة مدير العمليات السحابية",
+ "Sales performance · Hardware & Software":"أداء المبيعات · الأجهزة والبرمجيات",
+ "Changes are saved automatically and shared with Abu Fahad.":"يتم حفظ التغييرات تلقائياً وتظهر مباشرة لأبو فهد.",
+ "Live management view":"عرض مباشر للإدارة","Auto-save enabled":"الحفظ التلقائي مفعّل",
+ "Sales results":"نتائج المبيعات","Reporting month":"شهر التقرير",
+ "Achieved sales (SAR)":"المبيعات المحققة (ريال)","Sales target (SAR)":"مستهدف المبيعات (ريال)",
+ "Total sales opportunities":"إجمالي الفرص البيعية","Expected profit (SAR)":"الربح المتوقع (ريال)",
+ "Actual sales":"المبيعات الفعلية","Monthly target":"المستهدف الشهري",
+ "Number of opportunities":"عدد الفرص","Pipeline value (SAR)":"قيمة الفرص البيعية (ريال)",
+ "Expected profit":"الربح المتوقع","Target achievement":"تحقيق المستهدف",
+ "Sales representatives performance":"أداء مندوبي المبيعات","Add representative":"إضافة مندوب",
+ "Sales representative":"مندوب المبيعات","Target (SAR)":"المستهدف (ريال)","Achieved (SAR)":"المحقق (ريال)",
+ "Deals expected to close":"الصفقات المتوقع إغلاقها","Add deal":"إضافة صفقة",
+ "Customer":"العميل","Deal / opportunity":"الصفقة / الفرصة","Expected value (SAR)":"القيمة المتوقعة (ريال)",
+ "Expected closing date":"تاريخ الإغلاق المتوقع",
+ "Offers requiring management intervention":"عروض تحتاج تدخلاً إدارياً","Add offer":"إضافة عرض",
+ "Offer reference":"رقم العرض","Offer value (SAR)":"قيمة العرض (ريال)","Issue":"المشكلة",
+ "What is blocking it?":"ما الذي يعطلها؟","Required management action":"الإجراء الإداري المطلوب",
+ "Technical support & pricing requests":"طلبات الدعم الفني والتسعير","Add request":"إضافة طلب",
+ "Request type":"نوع الطلب","Priority":"الأولوية","Details":"التفاصيل","Status":"الحالة",
+ "Remove":"حذف","No entries yet.":"لا توجد بيانات حتى الآن.",
+ "Last update:":"آخر تحديث:","No saved updates yet":"لا توجد تحديثات محفوظة حتى الآن",
+ "Cloud Operations · Live dashboard":"عمليات السحابة · لوحة مباشرة",
+ "Cloud department overview":"نظرة عامة على قسم السحابة",
+ "Potential customers / leads":"العملاء المحتملون / الفرص",
+ "Number of leads":"عدد الفرص","Technical meetings":"الاجتماعات الفنية","Number of meetings":"عدد الاجتماعات",
+ "Assessment projects":"مشروعات التقييم","Number of assessments":"عدد التقييمات",
+ "Ongoing implementation projects":"مشروعات التنفيذ الجارية","Number of projects":"عدد المشروعات",
+ "Managed services contracts":"عقود الخدمات المُدارة","Active contracts":"العقود النشطة",
+ "Monthly recurring revenue · MRR (SAR)":"الإيراد الشهري المتكرر (ريال)",
+ "Monthly recurring revenue":"الإيراد الشهري المتكرر",
+ "Cloud department profitability":"ربحية قسم السحابة","Cloud revenue (SAR)":"إيرادات السحابة (ريال)",
+ "Cloud costs (SAR)":"تكاليف السحابة (ريال)","Revenue":"الإيرادات","Costs":"التكاليف",
+ "Net cloud profit (SAR)":"صافي ربح السحابة (ريال)",
+ "Calculated from revenue minus costs":"محسوب من الإيرادات مطروحاً منها التكاليف",
+ "SLA performance":"أداء اتفاقية مستوى الخدمة","SLA compliance (%)":"الالتزام باتفاقية مستوى الخدمة (%)",
+ "Compliance percentage":"نسبة الالتزام","Open technical issues":"المشكلات الفنية المفتوحة",
+ "Number of open issues":"عدد المشكلات المفتوحة","Required cloud service":"الخدمة السحابية المطلوبة",
+ "AWS / Azure / Migration / DevOps":"AWS / Azure / ترحيل / DevOps","Lead stage":"مرحلة الفرصة",
+ "New / Qualified / Proposal":"جديدة / مؤهلة / عرض سعر","Next action":"الإجراء التالي","Add lead":"إضافة فرصة",
+ "Meeting date":"تاريخ الاجتماع","Technical subject":"الموضوع الفني","Outcome / next step":"النتيجة / الخطوة التالية",
+ "Add meeting":"إضافة اجتماع","Assessment scope":"نطاق التقييم","Planned / In progress / Completed":"مخطط / جارٍ / مكتمل",
+ "Target completion":"موعد الإنجاز المستهدف","Findings / next step":"النتائج / الخطوة التالية","Add assessment":"إضافة تقييم",
+ "Project":"المشروع","Progress (%)":"نسبة الإنجاز (%)","In progress / Blocked / Completed":"جارٍ / متوقف / مكتمل",
+ "Target delivery":"موعد التسليم المستهدف","Add project":"إضافة مشروع","Contract / service":"العقد / الخدمة",
+ "Monthly recurring revenue (SAR)":"الإيراد الشهري المتكرر (ريال)","Start date":"تاريخ البداية",
+ "Renewal / end date":"التجديد / تاريخ الانتهاء","Active / Renewal / At risk":"نشط / تجديد / معرض للخطر",
+ "Add contract":"إضافة عقد","SLA technical issues & compliance":"المشكلات الفنية والالتزام باتفاقية الخدمة",
+ "Technical issue":"المشكلة الفنية","Critical / High / Medium / Low":"حرج / مرتفع / متوسط / منخفض",
+ "Opened date":"تاريخ الفتح","SLA due date":"موعد اتفاقية الخدمة","Open / In progress / Resolved":"مفتوح / جارٍ / تم الحل",
+ "Within SLA / Breached":"ضمن الاتفاقية / تجاوز المدة","Add technical issue":"إضافة مشكلة فنية",
+ "Sales manager live dashboard":"لوحة مدير المبيعات المباشرة",
+ "Sales manager data will appear here when Mahmoud starts entering updates.":"ستظهر بيانات المبيعات هنا بمجرد بدء مدير المبيعات في إدخال التحديثات.",
+ "Cloud Operations live dashboard":"لوحة عمليات السحابة المباشرة",
+ "Cloud Operations data will appear here when the Cloud Manager starts entering updates.":"ستظهر بيانات السحابة هنا بمجرد بدء مدير السحابة في إدخال التحديثات."
+
 };
 
 function applyLanguage(){
