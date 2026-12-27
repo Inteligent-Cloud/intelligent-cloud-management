@@ -337,9 +337,11 @@ html[dir="rtl"] select {
 .board-progress>div:first-child{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
 .board-progress-track{height:9px;background:var(--soft);border-radius:99px;overflow:hidden}
 .board-progress-track i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.board-table input{min-width:110px;width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit}
+.board-table input{min-width:110px;width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit}
 .board-table td{min-width:130px}
 .board-table td:last-child{min-width:70px}
 .board-updated{margin:0 4px 10px;text-align:right}
-.danger-text{color:var(--danger)}
+.danger-text{color:var(--bad)}
 @media(max-width:720px){.board-toolbar{align-items:flex-start;flex-direction:column}.board-month{align-items:flex-start;flex-direction:column}.board-table input{min-width:140px}}
+
+.board-progress-track progress{display:block;width:100%;height:9px;appearance:none;border:0;border-radius:99px;background:var(--soft);overflow:hidden}.board-progress-track progress::-webkit-progress-bar{background:var(--soft);border-radius:99px}.board-progress-track progress::-webkit-progress-value{background:var(--accent);border-radius:99px}.board-progress-track progress::-moz-progress-bar{background:var(--accent);border-radius:99px}
