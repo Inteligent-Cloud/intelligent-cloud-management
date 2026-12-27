@@ -18,7 +18,7 @@ function cloudBoardRows(title,key,columns,addLabel,readOnly=false){
  const rows=cloudManagerBoardData?.[key]||[];
  const head='<thead><tr>'+columns.map(c=>'<th>'+esc(c.label)+'</th>').join('')+(readOnly?'':'<th></th>')+'</tr></thead>';
  const body=rows.length?rows.map((row,i)=>'<tr>'+columns.map(c=>'<td data-label="'+esc(c.label)+'">'+(readOnly?esc(String(row[c.key]??'')||'—'):cloudBoardInput(key,i,c.key,row[c.key],c.type||'text',c.placeholder||''))+'</td>').join('')+(readOnly?'':'<td><button type="button" class="link danger-text" data-cloud-remove="'+key+'" data-index="'+i+'">Remove</button></td>')+'</tr>').join(''):'<tr><td colspan="'+(columns.length+(readOnly?0:1))+'"><span class="muted">No entries yet.</span></td></tr>';
- return '<section class="panel board-section"><div class="panelhead"><h2>'+esc(title)+'</h2>'+(readOnly?'':'<button type="button" class="light small" data-cloud-add="'+key+'">＋ '+esc(addLabel)+'</button>')+'</div><div class="tablewrap"><table class="board-table"><thead>'+head.slice(7)+'</thead><tbody>'+body+'</tbody></table></div></section>';
+ return '<section class="panel board-section"><div class="panelhead"><h2>'+esc(title)+'</h2>'+(readOnly?'':'<button type="button" class="light small" data-cloud-add="'+key+'">＋ '+esc(addLabel)+'</button>')+'</div><div class="tablewrap"><table class="board-table"><thead>'+head.slice(7,-8)+'</thead><tbody>'+body+'</tbody></table></div></section>';
 }
 function cloudManagerBoardView(){
  const d=cloudManagerBoardData||(cloudManagerBoardData=emptyCloudBoard()),readOnly=me?.role==='ceo';
