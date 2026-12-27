@@ -308,6 +308,36 @@ $('recordForm').onsubmit=async e=>{
 };
 $('delete').onclick=async()=>{if(!edit?.r||!confirm('Permanently delete this record?'))return;try{await api('records/'+edit.r.id,'DELETE',{});$('editor').close();await reload();toast('Record deleted')}catch(e){$('formError').textContent=e.message}};
 
+let appointmentEdit=null;
+function openAppointment(m=null){
+ appointmentEdit=m;
+ $('appointmentTitle').textContent=m?'Edit appointment':'New appointment';
+ $('appointmentFields').innerHTML=
+  field('title','Appointment title','text',m?.title||'',true,true)+
+  field('meeting_date','Date','date',m?.meeting_date||addDays(today(),1),false,true)+
+  field('meeting_time','Time','time',m?.meeting_time||'10:00',false,true)+
+  field('location','Location','text',m?.location||'')+
+  field('notes','Notes','textarea',m?.notes||'',true);
+ $('appointmentError').textContent='';
+ $('appointmentSave').disabled=false;
+ $('appointmentDialog').showModal();
+}
+$('appointmentClose').onclick=()=>$('appointmentDialog').close();
+$('appointmentForm').onsubmit=async e=>{
+ e.preventDefault();
+ const f=Object.fromEntries(new FormData(e.target));
+ if(!f.title?.trim()){ $('appointmentError').textContent='Please enter an appointment title.';return; }
+ $('appointmentSave').disabled=true;
+ try{
+  await api('my-meetings'+(appointmentEdit?'/'+appointmentEdit.id:''),appointmentEdit?'PUT':'POST',{
+   title:f.title.trim(),meeting_date:f.meeting_date,meeting_time:f.meeting_time,
+   location:f.location||'',notes:f.notes||''
+  });
+  $('appointmentDialog').close();
+  personalMeetings=await api('my-meetings');
+  render();toast(appointmentEdit?'Appointment updated':'Appointment created');
+ }catch(err){$('appointmentError').textContent=err.message;$('appointmentSave').disabled=false;}
+};
 const CONFIRM={'Approved':['Approve this submitted task?','Task approved'],'Needs review':['Submit this task for management review?','Task submitted for review'],'Done':['Mark this task as done?','Task marked as done'],'In progress':['','Task started']};
 document.addEventListener('click',async e=>{let b=e.target.closest('button');if(!b||!me)return;
  if(b.dataset.salesFilter!==undefined){reportFrom=$('salesReportFrom')?.value||'';reportTo=$('salesReportTo')?.value||'';if(reportFrom&&reportTo&&reportFrom>reportTo){toast('Start date must be before end date.','error');return}render()}
@@ -315,10 +345,10 @@ document.addEventListener('click',async e=>{let b=e.target.closest('button');if(
  if(b.dataset.page)navigate(b.dataset.page,b.dataset.tab||'');
  if(b.dataset.statusTab!==undefined){ui.status=b.dataset.statusTab;render()}
  if(b.dataset.progress){let r=records.find(x=>x.id===b.dataset.progress),st=b.dataset.status,[ask,done]=CONFIRM[st];if(r&&(!ask||confirm(ask))){b.disabled=true;try{await api('records/'+r.id,'PUT',{...r,status:st});await reload();toast(done)}catch(e){b.disabled=false;fail(e)}}}
- if(b.dataset.new)openRecord(b.dataset.new);if(b.dataset.meetingCreate!==undefined){openRecord('meetings');}if(b.dataset.meetingNew!==undefined){const title=prompt('Appointment title');if(!title)return;const date=prompt('Date (YYYY-MM-DD)',addDays(today(),1));if(!date)return;const time=prompt('Time (HH:MM)','10:00');if(!time)return;const location=prompt('Location (optional)','')||'';const notes=prompt('Notes (optional)','')||'';try{await api('my-meetings','POST',{title,meeting_date:date,meeting_time:time,location,notes});personalMeetings=await api('my-meetings');render();toast('Appointment created')}catch(err){fail(err)}}
+ if(b.dataset.new)openRecord(b.dataset.new);if(b.dataset.meetingCreate!==undefined){openRecord('meetings');}if(b.dataset.meetingNew!==undefined){openAppointment();}
  if(b.dataset.day){day=b.dataset.day;render()}
  if(b.dataset.edit){let r=records.find(r=>r.id===b.dataset.edit);if(r)openRecord(r.category,r)}
- if(b.dataset.meetingEdit){const m=personalMeetings.find(x=>x.id===b.dataset.meetingEdit);if(m){const title=prompt('Appointment title',m.title);if(title===null)return;const date=prompt('Date (YYYY-MM-DD)',m.meeting_date);if(date===null)return;const time=prompt('Time (HH:MM)',m.meeting_time);if(time===null)return;const location=prompt('Location',m.location);if(location===null)return;const notes=prompt('Notes',m.notes);if(notes===null)return;try{await api('my-meetings/'+m.id,'PUT',{title,meeting_date:date,meeting_time:time,location,notes});personalMeetings=await api('my-meetings');render();toast('Appointment updated')}catch(err){fail(err)}}}if(b.dataset.meetingDelete){const m=personalMeetings.find(x=>x.id===b.dataset.meetingDelete);if(m&&confirm('Delete appointment '+m.title+'?')){try{await api('my-meetings/'+m.id,'DELETE',{});personalMeetings=await api('my-meetings');render();toast('Appointment deleted')}catch(err){fail(err)}}}if(b.dataset.userEdit){
+ if(b.dataset.meetingEdit){const m=personalMeetings.find(x=>x.id===b.dataset.meetingEdit);if(m)openAppointment(m);}if(b.dataset.meetingDelete){const m=personalMeetings.find(x=>x.id===b.dataset.meetingDelete);if(m&&confirm('Delete appointment '+m.title+'?')){try{await api('my-meetings/'+m.id,'DELETE',{});personalMeetings=await api('my-meetings');render();toast('Appointment deleted')}catch(err){fail(err)}}}if(b.dataset.userEdit){
   let u=userRows.find(x=>x.id===b.dataset.userEdit);
   if(!u)return;
   const name=prompt('Full name',u.name);
