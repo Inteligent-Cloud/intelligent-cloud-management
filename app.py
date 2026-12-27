@@ -101,6 +101,7 @@ SCHEMA=[
 """CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,count INTEGER NOT NULL)""",
 """CREATE TABLE IF NOT EXISTS daily_sales_reports(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),report_date TEXT NOT NULL,new_customers INTEGER NOT NULL DEFAULT 0,calls INTEGER NOT NULL DEFAULT 0,meetings INTEGER NOT NULL DEFAULT 0,pricing_requests INTEGER NOT NULL DEFAULT 0,quotations_sent INTEGER NOT NULL DEFAULT 0,purchase_orders INTEGER NOT NULL DEFAULT 0,opportunity_value REAL NOT NULL DEFAULT 0,lost_deal_reasons TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(employee_id,report_date))""",
  """CREATE TABLE IF NOT EXISTS sales_followups(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),customer_name TEXT NOT NULL,followup_at TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
+ """CREATE TABLE IF NOT EXISTS sales_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE INDEX IF NOT EXISTS idx_sales_followups_employee_at ON sales_followups(employee_id,followup_at)""",
 """CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
@@ -258,6 +259,60 @@ def handle(d,e):
   cur=d.q('UPDATE records SET title=?,status=?,due=?,assigned_id=?,payload=?,updated=?,version=version+1 WHERE id=? AND version=?',(r[2],r[3],r[4],r[5],r[6],iso(),rid,old['version']))
   if cur.rowcount!=1:raise Error(409,'Record changed. Refresh and try again.')
   audit(d,u,'record_update',rid,old['status']+' -> '+r[3]);return response(200,{'ok':True})
+ if path=='/api/sales-manager-board' and method=='GET':
+  if u['role'] not in {'sales_manager','ceo'}:raise Error(403,'Sales manager dashboard unavailable.')
+  unit=MANAGER['sales_manager']
+  row=d.one('SELECT content,updated,revision FROM sales_manager_dashboard WHERE unit=?',(unit,))
+  return response(200,{'content':json.loads(row['content']) if row else {},'updated':row['updated'] if row else '', 'revision':row['revision'] if row else 0})
+ if path=='/api/sales-manager-board' and method=='PUT':
+  if u['role']!='sales_manager':raise Error(403,'Only the sales manager can update this dashboard.')
+  b=body(e);content=b.get('content');revision=b.get('revision')
+  if isinstance(revision,bool) or not isinstance(revision,int) or revision<0:raise Error(400,'Invalid dashboard revision.')
+  if not isinstance(content,dict):raise Error(400,'Invalid dashboard data.')
+  clean={}
+  for key,limit in (('month',7),('target',32),('achieved',32),('opportunities_count',16),('opportunities_value',32),('expected_profit',32)):
+   value=content.get(key,'')
+   if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+key+'.')
+   value=str(value).strip()
+   if len(value)>limit:raise Error(400,'Invalid '+key+'.')
+   if key=='month' and value and not re.fullmatch(r'\d{4}-\d{2}',value):raise Error(400,'Invalid reporting month.')
+   if key in {'target','achieved','opportunities_value','expected_profit'} and value:
+    try:number=float(value)
+    except ValueError:raise Error(400,'Invalid '+key+'.')
+    if not 0<=number<=1e12:raise Error(400,'Invalid '+key+'.')
+   if key=='opportunities_count' and value:
+    if not value.isdigit() or int(value)>1000000:raise Error(400,'Invalid opportunity count.')
+   clean[key]=value
+  definitions={'reps':['name','target','achieved'],'closing_deals':['customer','deal','amount','expected_close'],'admin_offers':['customer','offer_ref','amount','reason','needed_decision'],'support_requests':['customer','request_type','priority','details','status']}
+  for key,columns in definitions.items():
+   rows=content.get(key,[])
+   if not isinstance(rows,list) or len(rows)>200:raise Error(400,'Invalid '+key+'.')
+   clean[key]=[]
+   for row in rows:
+    if not isinstance(row,dict):raise Error(400,'Invalid '+key+' entry.')
+    item={}
+    for column in columns:
+     value=row.get(column,'')
+     if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+column+'.')
+     value=str(value).strip()
+     if len(value)>1000:raise Error(400,'Invalid '+column+'.')
+     if column in {'target','achieved','amount'} and value:
+      try:number=float(value)
+      except ValueError:raise Error(400,'Invalid '+column+'.')
+      if not 0<=number<=1e12:raise Error(400,'Invalid '+column+'.')
+     item[column]=value
+    clean[key].append(item)
+  stamp=iso();unit=u['unit'];serialized=json.dumps(clean,ensure_ascii=False)
+  if revision==0:
+   cur=d.q('INSERT INTO sales_manager_dashboard(unit,content,updated,revision) VALUES(?,?,?,1) ON CONFLICT(unit) DO NOTHING',(unit,serialized,stamp))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=1
+  else:
+   cur=d.q('UPDATE sales_manager_dashboard SET content=?,updated=?,revision=revision+1 WHERE unit=? AND revision=?',(serialized,stamp,unit,revision))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=revision+1
+  audit(d,u,'sales_manager_dashboard_update',unit,'Live sales dashboard')
+  return response(200,{'ok':True,'revision':new_revision,'updated':stamp})
  if path=='/api/daily-sales' and method=='GET':
   if u['role'] not in {'sales_employee','sales_manager','ceo','deputy'}:raise Error(403,'Sales reports unavailable.')
   if u['role']=='sales_employee':
