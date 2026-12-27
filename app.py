@@ -278,7 +278,7 @@ def handle(d,e):
    if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+key+'.')
    value=str(value).strip()
    if len(value)>limit:raise Error(400,'Invalid '+key+'.')
-   if key=='month' and value and not re.fullmatch(r'\\d{4}-\\d{2}',value):raise Error(400,'Invalid reporting month.')
+   if key=='month' and value and not re.fullmatch(r'\d{4}-\d{2}',value):raise Error(400,'Invalid reporting month.')
    if key in numeric and value:
     try:number=float(value)
     except ValueError:raise Error(400,'Invalid '+key+'.')
