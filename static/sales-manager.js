@@ -84,3 +84,6 @@ function bindSalesManagerBoard(){
   const key=btn.dataset.boardRemove,index=Number(btn.dataset.index);salesManagerBoardData[key].splice(index,1);render();queueSalesBoardSave();
  }));
 }
+
+// Explicitly expose the binder for the main application script.
+window.bindSalesManagerBoard=bindSalesManagerBoard;
