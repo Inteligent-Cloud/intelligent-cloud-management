@@ -15,7 +15,7 @@ const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).joi
 async function api(path,method='GET',body){
  let r,v;
  try{r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});v=await r.json()}catch{throw Error('Cannot reach the server. Check your connection and try again.')}
- if(!r.ok){if(r.status===401&&path!=='login'){me=null;clearInterval(refreshTimer);$('editor').close();loginView()}let err=Error(v.error||'Request failed');err.status=r.status;throw err}
+ if(!r.ok){if(r.status===401&&path!=='login'){me=null;clearInterval(refreshTimer);clearInterval(boardRefreshTimer);$('editor').close();loginView()}let err=Error(v.error||'Request failed');err.status=r.status;throw err}
  return v
 }
 const selected=()=>records.filter(r=>scope==='All units'||r.unit===scope), isOpen=r=>!['Done','Approved','Rejected','Complete','Closed','Resolved','Lost','Won','Inactive','Settled','Expired','Completed','Deferred'].includes(r.status);
@@ -204,7 +204,7 @@ function dayActions(){
 function bind(){
  $('menu').onclick=()=>{menuOpen=true;$('sidebar').classList.add('open')};$('backdrop').onclick=()=>{menuOpen=false;$('sidebar').classList.remove('open')};
  $('langToggle').onclick=toggleLanguage;
- $('logout').onclick=async()=>{try{await api('logout','POST',{});me=null;records=[];directory=[];csrf='';clearInterval(refreshTimer);loginView()}catch(e){fail(e)}};
+ $('logout').onclick=async()=>{try{await api('logout','POST',{});me=null;records=[];directory=[];csrf='';clearInterval(refreshTimer);clearInterval(boardRefreshTimer);loginView()}catch(e){fail(e)}};
  const refresh=async()=>{if(['users','audit'].includes(page))return navigate(page);const b=$('refresh');b.disabled=true;b.classList.add('spinning');try{await reload();toast('Data refreshed')}catch(e){if(me){b.disabled=false;b.classList.remove('spinning');fail(e)}}};
  $('refresh').onclick=refresh;if($('retry'))$('retry').onclick=refresh;
  if($('scope'))$('scope').onchange=e=>{scope=e.target.value;render()};
