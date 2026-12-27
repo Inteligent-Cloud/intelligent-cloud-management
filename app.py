@@ -103,6 +103,7 @@ SCHEMA=[
  """CREATE TABLE IF NOT EXISTS sales_followups(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),customer_name TEXT NOT NULL,followup_at TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
  """CREATE TABLE IF NOT EXISTS sales_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE TABLE IF NOT EXISTS cloud_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
+ """CREATE TABLE IF NOT EXISTS deputy_fahad_dashboard(id TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE INDEX IF NOT EXISTS idx_sales_followups_employee_at ON sales_followups(employee_id,followup_at)""",
 """CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
@@ -260,6 +261,39 @@ def handle(d,e):
   cur=d.q('UPDATE records SET title=?,status=?,due=?,assigned_id=?,payload=?,updated=?,version=version+1 WHERE id=? AND version=?',(r[2],r[3],r[4],r[5],r[6],iso(),rid,old['version']))
   if cur.rowcount!=1:raise Error(409,'Record changed. Refresh and try again.')
   audit(d,u,'record_update',rid,old['status']+' -> '+r[3]);return response(200,{'ok':True})
+ if path=='/api/deputy-fahad-board' and method=='GET':
+  if u['role'] not in {'deputy','ceo'}:raise Error(403,'Deputy Fahad dashboard unavailable.')
+  row=d.one('SELECT content,updated,revision FROM deputy_fahad_dashboard WHERE id=?',('fahad',))
+  return response(200,{'content':json.loads(row['content']) if row else {},'updated':row['updated'] if row else '', 'revision':row['revision'] if row else 0})
+ if path=='/api/deputy-fahad-board' and method=='PUT':
+  if u['role']!='deputy':raise Error(403,'Only the Deputy GM can update this dashboard.')
+  b=body(e);content=b.get('content');revision=b.get('revision')
+  if isinstance(revision,bool) or not isinstance(revision,int) or revision<0:raise Error(400,'Invalid dashboard revision.')
+  if not isinstance(content,dict):raise Error(400,'Invalid dashboard data.')
+  numeric={'cash_available','facilities_used','facilities_remaining','expected_collections_7d','required_payments_7d','net_liquidity_30d','hardware_software_profitability','cloud_profitability','cloud_remaining_capital'}
+  text_fields={'overdue_customers','employee_leave_absence','delayed_management_decisions','pending_purchase_requests','pending_payment_requests'}
+  clean={}
+  for key in numeric|text_fields:
+   value=content.get(key,'')
+   if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+key+'.')
+   value=str(value).strip()
+   if len(value)>(5000 if key in text_fields else 32):raise Error(400,'Invalid '+key+'.')
+   if key in numeric and value:
+    try:number=float(value)
+    except ValueError:raise Error(400,'Invalid '+key+'.')
+    if not 0<=number<=1e12:raise Error(400,'Invalid '+key+'.')
+   clean[key]=value
+  stamp=iso();serialized=json.dumps(clean,ensure_ascii=False)
+  if revision==0:
+   cur=d.q('INSERT INTO deputy_fahad_dashboard(id,content,updated,revision) VALUES(?,?,?,1) ON CONFLICT(id) DO NOTHING',('fahad',serialized,stamp))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=1
+  else:
+   cur=d.q('UPDATE deputy_fahad_dashboard SET content=?,updated=?,revision=revision+1 WHERE id=? AND revision=?',(serialized,stamp,'fahad',revision))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=revision+1
+  audit(d,u,'deputy_fahad_dashboard_update','fahad','Live Deputy GM dashboard')
+  return response(200,{'ok':True,'revision':new_revision,'updated':stamp})
  if path=='/api/cloud-manager-board' and method=='GET':
   if u['role'] not in {'cloud_manager','ceo'}:raise Error(403,'Cloud Operations dashboard unavailable.')
   unit=MANAGER['cloud_manager']
