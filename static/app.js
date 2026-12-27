@@ -110,7 +110,7 @@ function passwordView(){return panel(me.must_change?'Set your own password':'Cha
 /* ---------- Shell ---------- */
 function navGroups(){
  if(me.must_change)return [['Account',['password']]];
- if(['sales_manager','cloud_manager'].includes(me.role))return [['Workspace',['day']],['Account',['password']]];
+ if(['sales_manager','cloud_manager'].includes(me.role))return [['Workspace',['day','daily']],['Account',['password']]];
  if(ceo())return [['Workspace',['day','overview','sales-board','cloud-board','my-meetings']],['Work',['agenda','approvals','risks']],['Business',['customers']],['Finance',['finance']],['Performance',['people','targets']],['Administration',['users','audit']],['Account',['password']]];
  const allowed=ks=>ks.filter(k=>categories.includes(k));
  return [['Workspace',['day','daily',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(manager()?['agenda','approvals','risks']:['approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
