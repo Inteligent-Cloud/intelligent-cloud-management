@@ -102,6 +102,7 @@ SCHEMA=[
 """CREATE TABLE IF NOT EXISTS daily_sales_reports(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),report_date TEXT NOT NULL,new_customers INTEGER NOT NULL DEFAULT 0,calls INTEGER NOT NULL DEFAULT 0,meetings INTEGER NOT NULL DEFAULT 0,pricing_requests INTEGER NOT NULL DEFAULT 0,quotations_sent INTEGER NOT NULL DEFAULT 0,purchase_orders INTEGER NOT NULL DEFAULT 0,opportunity_value REAL NOT NULL DEFAULT 0,lost_deal_reasons TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL,UNIQUE(employee_id,report_date))""",
  """CREATE TABLE IF NOT EXISTS sales_followups(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES users(id),customer_name TEXT NOT NULL,followup_at TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
  """CREATE TABLE IF NOT EXISTS sales_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
+ """CREATE TABLE IF NOT EXISTS cloud_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE INDEX IF NOT EXISTS idx_sales_followups_employee_at ON sales_followups(employee_id,followup_at)""",
 """CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
@@ -259,6 +260,61 @@ def handle(d,e):
   cur=d.q('UPDATE records SET title=?,status=?,due=?,assigned_id=?,payload=?,updated=?,version=version+1 WHERE id=? AND version=?',(r[2],r[3],r[4],r[5],r[6],iso(),rid,old['version']))
   if cur.rowcount!=1:raise Error(409,'Record changed. Refresh and try again.')
   audit(d,u,'record_update',rid,old['status']+' -> '+r[3]);return response(200,{'ok':True})
+ if path=='/api/cloud-manager-board' and method=='GET':
+  if u['role'] not in {'cloud_manager','ceo'}:raise Error(403,'Cloud Operations dashboard unavailable.')
+  unit=MANAGER['cloud_manager']
+  row=d.one('SELECT content,updated,revision FROM cloud_manager_dashboard WHERE unit=?',(unit,))
+  return response(200,{'content':json.loads(row['content']) if row else {},'updated':row['updated'] if row else '', 'revision':row['revision'] if row else 0})
+ if path=='/api/cloud-manager-board' and method=='PUT':
+  if u['role']!='cloud_manager':raise Error(403,'Only the Cloud Manager can update this dashboard.')
+  b=body(e);content=b.get('content');revision=b.get('revision')
+  if isinstance(revision,bool) or not isinstance(revision,int) or revision<0:raise Error(400,'Invalid dashboard revision.')
+  if not isinstance(content,dict):raise Error(400,'Invalid dashboard data.')
+  scalar_limits={'month':7,'leads_count':16,'technical_meetings_count':16,'assessments_count':16,'implementations_count':16,'managed_contracts_count':16,'mrr':32,'cloud_revenue':32,'cloud_cost':32,'sla_compliance':16,'sla_issues_count':16}
+  numeric={'leads_count','technical_meetings_count','assessments_count','implementations_count','managed_contracts_count','mrr','cloud_revenue','cloud_cost','sla_compliance','sla_issues_count'}
+  clean={}
+  for key,limit in scalar_limits.items():
+   value=content.get(key,'')
+   if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+key+'.')
+   value=str(value).strip()
+   if len(value)>limit:raise Error(400,'Invalid '+key+'.')
+   if key=='month' and value and not re.fullmatch(r'\\d{4}-\\d{2}',value):raise Error(400,'Invalid reporting month.')
+   if key in numeric and value:
+    try:number=float(value)
+    except ValueError:raise Error(400,'Invalid '+key+'.')
+    maximum=100 if key=='sla_compliance' else (1000000 if key.endswith('_count') else 1e12)
+    if not 0<=number<=maximum:raise Error(400,'Invalid '+key+'.')
+   clean[key]=value
+  definitions={'leads':['customer','service','stage','value','next_action'],'technical_meetings':['customer','meeting_date','subject','outcome'],'assessments':['customer','scope','status','due_date','notes'],'implementations':['customer','project','progress','status','due_date'],'managed_contracts':['customer','contract','mrr','start_date','end_date','status'],'sla_issues':['customer','issue','priority','opened_at','sla_due','status','compliance']}
+  for key,columns in definitions.items():
+   rows=content.get(key,[])
+   if not isinstance(rows,list) or len(rows)>300:raise Error(400,'Invalid '+key+'.')
+   clean[key]=[]
+   for row in rows:
+    if not isinstance(row,dict):raise Error(400,'Invalid '+key+' entry.')
+    item={}
+    for column in columns:
+     value=row.get(column,'')
+     if not isinstance(value,(str,int,float)) or isinstance(value,bool):raise Error(400,'Invalid '+column+'.')
+     value=str(value).strip()
+     if len(value)>1000:raise Error(400,'Invalid '+column+'.')
+     if column in {'value','mrr','progress'} and value:
+      try:number=float(value)
+      except ValueError:raise Error(400,'Invalid '+column+'.')
+      if not 0<=number<=(100 if column=='progress' else 1e12):raise Error(400,'Invalid '+column+'.')
+     item[column]=value
+    clean[key].append(item)
+  stamp=iso();unit=u['unit'];serialized=json.dumps(clean,ensure_ascii=False)
+  if revision==0:
+   cur=d.q('INSERT INTO cloud_manager_dashboard(unit,content,updated,revision) VALUES(?,?,?,1) ON CONFLICT(unit) DO NOTHING',(unit,serialized,stamp))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=1
+  else:
+   cur=d.q('UPDATE cloud_manager_dashboard SET content=?,updated=?,revision=revision+1 WHERE unit=? AND revision=?',(serialized,stamp,unit,revision))
+   if cur.rowcount!=1:raise Error(409,'Dashboard changed. Refresh before editing.')
+   new_revision=revision+1
+  audit(d,u,'cloud_manager_dashboard_update',unit,'Live Cloud Operations dashboard')
+  return response(200,{'ok':True,'revision':new_revision,'updated':stamp})
  if path=='/api/sales-manager-board' and method=='GET':
   if u['role'] not in {'sales_manager','ceo'}:raise Error(403,'Sales manager dashboard unavailable.')
   unit=MANAGER['sales_manager']
@@ -484,7 +540,7 @@ def application(e,start_response):
  try:
   path=e.get('PATH_INFO','/')
   if not path.startswith('/api/'):
-   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/sales-manager.js':('sales-manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/daily.js':('daily.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+   files={'/':('index.html','text/html; charset=utf-8'),'/manager.html':('manager.html','text/html; charset=utf-8'),'/employee.html':('employee.html','text/html; charset=utf-8'),'/manager.js':('manager.js','text/javascript; charset=utf-8'),'/sales-manager.js':('sales-manager.js','text/javascript; charset=utf-8'),'/cloud-manager.js':('cloud-manager.js','text/javascript; charset=utf-8'),'/employee.js':('employee.js','text/javascript; charset=utf-8'),'/daily.js':('daily.js','text/javascript; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
    if path not in files or e['REQUEST_METHOD']!='GET':raise Error(404,'Not found.')
    name,typ=files[path];raw=(ROOT/'static'/name).read_bytes();status=200;headers=[]
   else:
