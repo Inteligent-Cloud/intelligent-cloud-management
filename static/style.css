@@ -348,3 +348,5 @@ html[dir="rtl"] select {
 
 /* Deputy GM dashboard fields */
 .deputy-field{min-width:0;display:flex;flex-direction:column;gap:8px}.deputy-field input,.deputy-field textarea{width:100%;max-width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit}.deputy-field textarea{resize:vertical;min-height:82px;font-size:14px;line-height:1.5}.deputy-value{font-size:22px;overflow-wrap:anywhere}
+
+.deputy-tab-panel[hidden]{display:none!important}
