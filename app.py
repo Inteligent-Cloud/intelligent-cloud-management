@@ -281,7 +281,7 @@ def handle(d,e):
    if key in numeric and value:
     try:number=float(value)
     except ValueError:raise Error(400,'Invalid '+key+'.')
-    if not 0<=number<=1e12:raise Error(400,'Invalid '+key+'.')
+    if not (-1e12<=number<=1e12 if key in {'net_liquidity_30d','hardware_software_profitability','cloud_profitability'} else 0<=number<=1e12):raise Error(400,'Invalid '+key+'.')
    clean[key]=value
   stamp=iso();serialized=json.dumps(clean,ensure_ascii=False)
   if revision==0:
