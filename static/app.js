@@ -113,7 +113,7 @@ function navGroups(){
  if(['sales_manager','cloud_manager'].includes(me.role))return [['Workspace',['day','daily']],['Account',['password']]];
  if(ceo())return [['Workspace',['day','daily','overview','sales-board','cloud-board','deputy-board','my-meetings']],['Work',['agenda','approvals','risks']],['Business',['customers']],['Finance',['finance']],['Performance',['people','targets']],['Administration',['users','audit']],['Account',['password']]];
  const allowed=ks=>ks.filter(k=>categories.includes(k));
- if(me.role==='deputy')return [['Workspace',['deputy-board','daily']],['Work',allowed(['agenda','approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Account',['password']]].filter(g=>g[1].length);
+ if(me.role==='deputy')return [['Workspace',['deputy-board']],['Work',allowed(['agenda','approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Account',['password']]].filter(g=>g[1].length);
  return [['Workspace',['day','daily',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(manager()?['agenda','approvals','risks']:['approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
 }
 const pageLabel=k=>k==='day'&&!manager()?'My work':k==='overview'&&!ceo()?'Team overview':k==='agenda'&&!manager()?'My tasks':labels[k]||'Workspace';
