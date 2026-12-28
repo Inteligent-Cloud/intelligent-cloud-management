@@ -1,0 +1,73 @@
+/* Khaled finance live dashboard. Accountant edits; CEO has read-only live view. */
+let khaledFinanceData=null,khaledFinanceRevision=0,khaledFinanceUpdated='',khaledFinanceSaveTimer=null,khaledFinanceSaving=false,khaledFinanceActiveTab='daily';
+const emptyKhaledFinance=()=>({cash_available:'',facilities_used:'',facilities_remaining:'',expected_collections_7d:'',required_payments_7d:'',net_liquidity_30d:'',overdue_customers:'',hardware_software_profitability:'',cloud_profitability:'',cloud_remaining_capital:''});
+const kfAr=()=>localStorage.getItem('ic-language')==='ar';
+const kfText=(en,ar)=>kfAr()?ar:en;
+async function fetchKhaledFinanceBoard(){
+ if(!['accountant','ceo'].includes(me?.role))return false;
+ const r=await api('khaled-finance-board');
+ const changed=khaledFinanceRevision!==Number(r.revision||0)||khaledFinanceUpdated!==String(r.updated||'');
+ khaledFinanceData={...emptyKhaledFinance(),...(r.content||{})};
+ khaledFinanceRevision=Number(r.revision||0);khaledFinanceUpdated=String(r.updated||'');
+ return changed;
+}
+function khaledFinanceField(key,en,ar,readOnly=false,type='number'){
+ const d=khaledFinanceData||(khaledFinanceData=emptyKhaledFinance()),value=String(d[key]??''),label=kfText(en,ar);
+ const negative=['net_liquidity_30d','hardware_software_profitability','cloud_profitability'].includes(key);
+ const shown=readOnly?'<strong class="deputy-value">'+(esc(value)||'—')+(type==='number'&&value?' SAR':'')+'</strong>':type==='textarea'?'<textarea data-kf-key="'+key+'" rows="3" maxlength="5000" dir="auto">'+esc(value)+'</textarea>':'<input data-kf-key="'+key+'" type="number" '+(negative?'':'min="0"')+' step="any" value="'+esc(value)+'" placeholder="0.00">';
+ return '<div class="metric deputy-field"><span>'+label+'</span>'+shown+'</div>';
+}
+function khaledFinanceSection(title,fields,tab){
+ return '<section class="panel board-section deputy-tab-panel" data-kf-panel="'+tab+'" '+(khaledFinanceActiveTab===tab?'':'hidden')+'><div class="panelhead"><h2>'+title+'</h2></div><div class="grid board-kpis">'+fields+'</div></section>';
+}
+function khaledFinanceBoardView(){
+ khaledFinanceData=khaledFinanceData||(khaledFinanceData=emptyKhaledFinance());
+ const readOnly=me?.role==='ceo',ar=kfAr();
+ const daily=khaledFinanceField('cash_available','Available bank balance','الرصيد البنكي المتاح',readOnly)+
+ khaledFinanceField('facilities_used','Bank facilities used','التسهيلات البنكية المستخدمة',readOnly)+
+ khaledFinanceField('facilities_remaining','Bank facilities remaining','التسهيلات البنكية المتبقية',readOnly)+
+ khaledFinanceField('expected_collections_7d','Expected collections within 7 days','التحصيل المتوقع خلال 7 أيام',readOnly)+
+ khaledFinanceField('required_payments_7d','Required payments within 7 days','المدفوعات المطلوبة خلال 7 أيام',readOnly)+
+ khaledFinanceField('net_liquidity_30d','Expected net liquidity within 30 days','صافي السيولة المتوقع خلال 30 يوم',readOnly)+
+ khaledFinanceField('overdue_customers','Overdue customers','العملاء المتأخرون',readOnly,'textarea');
+ const weekly=khaledFinanceField('hardware_software_profitability','Hardware & Software profitability','ربحية قسم الأجهزة والبرامج',readOnly)+
+ khaledFinanceField('cloud_profitability','Cloud Services profitability','ربحية قسم الكلاود',readOnly)+
+ khaledFinanceField('cloud_remaining_capital','Remaining Cloud capital','رأس المال المتبقي للكلاود',readOnly);
+ return '<div id="khaledFinanceBoard" class="sales-board" data-readonly="'+readOnly+'" dir="'+(ar?'rtl':'ltr')+'">'+
+ '<div class="board-toolbar"><div><b>'+kfText('Khaled · Finance Live Dashboard','خالد · لوحة المالية المباشرة')+'</b><small>'+kfText('Updates are saved automatically and shared live with Abu Fahad.','يتم حفظ التحديثات تلقائيًا وتظهر مباشرة لدى أبو فهد.')+'</small></div><div class="board-save-state" id="khaledFinanceSaveState" role="status">'+(readOnly?kfText('Live management view','عرض مباشر للإدارة'):kfText('Auto-save enabled','الحفظ التلقائي مفعّل'))+'</div></div>'+
+ '<div class="tabs deputy-board-tabs" role="tablist"><button type="button" data-kf-tab="daily" class="'+(khaledFinanceActiveTab==='daily'?'active':'')+'" aria-selected="'+(khaledFinanceActiveTab==='daily')+'">'+kfText('Daily','يومي')+'</button><button type="button" data-kf-tab="weekly" class="'+(khaledFinanceActiveTab==='weekly'?'active':'')+'" aria-selected="'+(khaledFinanceActiveTab==='weekly')+'">'+kfText('Weekly','أسبوعي')+'</button></div>'+
+ khaledFinanceSection(kfText('Daily','يومي'),daily,'daily')+khaledFinanceSection(kfText('Weekly','أسبوعي'),weekly,'weekly')+
+ '<p class="board-updated">'+kfText('Last update:','آخر تحديث:')+' '+esc(khaledFinanceUpdated?new Date(khaledFinanceUpdated).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}):kfText('No saved updates yet','لا توجد تحديثات محفوظة بعد'))+'</p></div>';
+}
+function queueKhaledFinanceSave(){
+ const state=document.getElementById('khaledFinanceSaveState');if(state)state.textContent=kfText('Saving…','جارٍ الحفظ…');
+ clearTimeout(khaledFinanceSaveTimer);khaledFinanceSaveTimer=setTimeout(saveKhaledFinanceBoard,500);
+}
+async function saveKhaledFinanceBoard(){
+ if(me?.role!=='accountant'||!khaledFinanceData)return;
+ if(khaledFinanceSaving){queueKhaledFinanceSave();return}
+ khaledFinanceSaving=true;const state=document.getElementById('khaledFinanceSaveState');
+ if(state)state.textContent=kfText('Saving…','جارٍ الحفظ…');
+ try{
+  const r=await api('khaled-finance-board','PUT',{revision:khaledFinanceRevision,content:khaledFinanceData});
+  khaledFinanceRevision=Number(r.revision||khaledFinanceRevision+1);khaledFinanceUpdated=String(r.updated||'');
+  if(state)state.textContent=kfText('Saved automatically','تم الحفظ تلقائيًا');
+ }catch(e){
+  if(state)state.textContent=e.status===409?kfText('Conflict — refresh before editing','تعارض — حدّث الصفحة قبل التعديل'):kfText('Save failed','فشل الحفظ');
+  if(e.status===409)toast(kfText('Dashboard changed. Refresh before continuing.','تم تحديث اللوحة. حدّث الصفحة قبل المتابعة.'),'error');else fail(e);
+ }finally{khaledFinanceSaving=false}
+}
+function bindKhaledFinanceBoard(){
+ const root=document.getElementById('khaledFinanceBoard');if(!root)return;
+ root.querySelectorAll('[data-kf-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+  khaledFinanceActiveTab=btn.dataset.kfTab;
+  root.querySelectorAll('[data-kf-tab]').forEach(x=>{const active=x===btn;x.classList.toggle('active',active);x.setAttribute('aria-selected',String(active))});
+  root.querySelectorAll('[data-kf-panel]').forEach(p=>p.hidden=p.dataset.kfPanel!==khaledFinanceActiveTab);
+ }));
+ if(me?.role!=='accountant')return;
+ root.querySelectorAll('[data-kf-key]').forEach(el=>el.addEventListener('input',()=>{
+  if(!khaledFinanceData)khaledFinanceData=emptyKhaledFinance();
+  khaledFinanceData[el.dataset.kfKey]=el.value;queueKhaledFinanceSave();
+ }));
+}
+window.bindKhaledFinanceBoard=bindKhaledFinanceBoard;
