@@ -90,12 +90,13 @@ function managerDashboard(){
  const company=ceo()?'<section class="panel section"><div class="panelhead"><h2>Company performance</h2>'+viewAll('overview','','Executive overview')+'</div><div class="grid figures">'+metric('Recorded revenue',amount(revenue),'All recorded dates')+metric('Recorded profit',revenue.length&&cost.length?money(sumOf(revenue)-sumOf(cost)):'—','Revenue less recorded costs')+metric('Sales pipeline',amount(pipeline),'Open opportunities')+metric('Won MRR',won.length?money(sumOf(won,'mrr')):'—','Monthly recurring revenue')+'</div></section>':'';
  const submissions=review.length?review.slice(0,6).map(x=>'<div class="row"><div class="grow"><strong>'+esc(x.title)+'</strong><small>'+esc(name(x.assigned_id||x.owner_id))+' · '+esc(x.unit)+'</small></div><button class="link" data-edit="'+esc(x.id)+'">Review</button><button class="primary small" data-progress="'+esc(x.id)+'" data-status="Approved">Approve</button></div>').join(''):empty('No tasks waiting for review.');
  const week='<div class="week">'+[-2,-1,0,1,2,3,4].map(n=>{const d=addDays(day,n),dt=new Date(d+'T12:00:00Z');return '<button data-day="'+d+'" class="'+(d===day?'active':'')+'"><small>'+dt.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})+'</small><b>'+dt.getUTCDate()+'</b><small>'+open.filter(x=>x.due===d).length+' due</small></button>'}).join('')+'</div>';
- return kpis+meetingPanel()+company+
+ const hero='<section class="manager-hero"><div class="manager-hero-copy"><span class="manager-eyebrow">INTELLIGENT CLOUD · MANAGEMENT</span><h2>Executive overview</h2><p>Your company at a glance — priorities, people and performance.</p><span class="manager-date">'+esc(niceDate(day,{day:'numeric',month:'long',year:'numeric'}))+'</span></div><div class="manager-hero-orbit" aria-hidden="true"><i></i><b></b><span></span></div></section>';
+ return '<div class="manager-dashboard">'+hero+kpis+meetingPanel()+company+
  '<div class="section">'+panel('Tasks overview',taskDonut(tasks)+'<div class="summary"><div><span>Total tasks</span><b>'+tasks.length+'</b></div><div><span>Awaiting review</span><b>'+review.length+'</b></div></div>',viewAll('agenda','','Manage tasks'))+'</div>'+
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
  '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+'</div></div>'+
- panel('Employee performance',employeePerformance(r),'','section');
+ panel('Employee performance',employeePerformance(r),'','section')+'</div>';
 }
 /* Department managers: team view without company financials. */
 function teamOverview(){
