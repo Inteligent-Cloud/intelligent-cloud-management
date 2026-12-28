@@ -13,9 +13,10 @@ function salesEmployeeReportView(){
  const editable=!r||['Draft','Returned'].includes(r.stage);
  const ar=localStorage.getItem('ic-language')==='ar';
  const keys=reports.team.find(x=>x.id===me.id)?.fields||reports.fields||[];
+ const lock=editable?'':' disabled';
  const inputs=keys.map(k=>{
   const numeric=/( #|%|SAR| \\(ريال\\))$/.test(k),v=r?.content?.[k]||'';
-  const control=numeric?'<input type="number" min="0" step="0.01" name="'+esc(k)+'" value="'+esc(v)+'" inputmode="decimal">':k==='Follow-up date'?'<input type="date" name="'+esc(k)+'" value="'+esc(v)+'">':'<textarea dir="auto" name="'+esc(k)+'">'+esc(v)+'</textarea>';
+  const control=numeric?'<input type="number" min="0" step="0.01" name="'+esc(k)+'" value="'+esc(v)+'" inputmode="decimal"'+lock+'>':k==='Follow-up date'?'<input type="date" name="'+esc(k)+'" value="'+esc(v)+'"'+lock+'>':'<textarea dir="auto" name="'+esc(k)+'"'+lock+'>'+esc(v)+'</textarea>';
   return '<label class="field '+(numeric?'':'wide')+'" dir="'+(ar?'rtl':'auto')+'">'+esc(dailyLabel(k))+control+'</label>';
  }).join('');
  const status=r?'<span class="pill">'+esc(ar?({Draft:'مسودة',Submitted:'تم الإرسال',Approved:'معتمد',Returned:'يحتاج تعديل'}[r.stage]||r.stage):r.stage)+'</span>':'';
