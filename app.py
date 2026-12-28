@@ -201,7 +201,7 @@ def clean_record(d,u,b,old=None):
   if clean.get('type') not in ['Customer receivable','Supplier payable'] or 'amount' not in clean:raise Error(400,'Invoice type and amount are required.')
   if clean.get('paid',0)>clean['amount'] or status=='Settled' and clean.get('paid',0)!=clean['amount']:raise Error(400,'Settled amount does not match invoice.')
  return c,unit,title,status,due,ass,json.dumps(clean,ensure_ascii=False)
-def body(e):
+def body(e,max_bytes=2_000_000):
  try:n=int(e.get('CONTENT_LENGTH') or 0)
  except ValueError:raise Error(400,'Invalid request.')
  if n<0 or n>max_bytes:raise Error(413,'Request too large.')
