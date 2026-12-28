@@ -115,7 +115,7 @@ function navGroups(){
  const allowed=ks=>ks.filter(k=>categories.includes(k));
  if(me.role==='accountant')return [['Finance',['finance']],['Account',['password']]];
   if(me.role==='deputy')return [['Workspace',['deputy-board']],['Work',allowed(['agenda','approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Account',['password']]].filter(g=>g[1].length);
- return [['Workspace',['day','daily',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(manager()?['agenda','approvals','risks']:['approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
+ return [['Workspace',['day','daily',...(manager()?['overview','my-meetings']:[])]],['Work',allowed(manager()?['agenda','approvals','risks']:me.role==='sales_employee'?[]:['approvals','risks'])],['Business',allowed(['sales','customers','operations','contracts'])],['Finance',allowed(['finance','collections'])],['Performance',allowed(['people','targets'])],['Administration',ceo()?['users','audit']:[]],['Account',['password']]].filter(g=>g[1].length)
 }
 const pageLabel=k=>k==='day'&&!manager()?'My work':k==='overview'&&!ceo()?'Team overview':k==='agenda'&&!manager()?'My tasks':labels[k]||'Workspace';
 function pageBody(){
