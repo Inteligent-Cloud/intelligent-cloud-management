@@ -332,6 +332,7 @@ function bind(){
  if(typeof window.bindSalesManagerBoard==='function')window.bindSalesManagerBoard();else if(me?.role==='sales_manager')console.error('Sales Manager dashboard script failed to load.');
  if(typeof window.bindCloudManagerBoard==='function')window.bindCloudManagerBoard();else if(me?.role==='cloud_manager')console.error('Cloud Manager dashboard script failed to load.');
   if(typeof window.bindDeputyFahadBoard==='function')window.bindDeputyFahadBoard();else if(me?.role==='deputy')console.error('Deputy Fahad dashboard script failed to load.');
+  if(typeof window.bindKhaledFinanceBoard==='function')window.bindKhaledFinanceBoard();else if(me?.role==='accountant'||page==='finance'&&ceo())console.error('Khaled finance dashboard script failed to load.');
 }
 function csv(r){let keys=['title','category','unit','status','due','assigned_id','payload'],safe=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';let content=[keys.join(','),...r.map(x=>keys.map(k=>safe(k==='payload'?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n');let url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/csv'}));let a=document.createElement('a');a.href=url;a.download='Intelligent-Cloud-'+page+'-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)}
 
