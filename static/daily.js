@@ -8,7 +8,21 @@ const dailyArabic={
 const dailyLabel=k=>localStorage.getItem('ic-language')==='ar'?(dailyArabic[k]||k):k;
 function reportSpan(){return[day,day]}
 async function fetchReports(){const [a,b]=reportSpan();return api('reports?from='+a+'&to='+b)}
+function salesEmployeeReportView(){
+ const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
+ const editable=!r||['Draft','Returned'].includes(r.stage);
+ const ar=localStorage.getItem('ic-language')==='ar';
+ const keys=reports.team.find(x=>x.id===me.id)?.fields||reports.fields||[];
+ const inputs=keys.map(k=>{
+  const numeric=/( #|%|SAR| \\(ريال\\))$/.test(k),v=r?.content?.[k]||'';
+  const control=numeric?'<input type="number" min="0" step="0.01" name="'+esc(k)+'" value="'+esc(v)+'" inputmode="decimal">':k==='Follow-up date'?'<input type="date" name="'+esc(k)+'" value="'+esc(v)+'">':'<textarea dir="auto" name="'+esc(k)+'">'+esc(v)+'</textarea>';
+  return '<label class="field '+(numeric?'':'wide')+'" dir="'+(ar?'rtl':'auto')+'">'+esc(dailyLabel(k))+control+'</label>';
+ }).join('');
+ const status=r?'<span class="pill">'+esc(ar?({Draft:'مسودة',Submitted:'تم الإرسال',Approved:'معتمد',Returned:'يحتاج تعديل'}[r.stage]||r.stage):r.stage)+'</span>':'';
+ return '<section class="panel"><div class="panelhead"><h2>'+ (ar?'التقرير اليومي':'Daily report')+'</h2><div>'+status+' <span class="subtle">'+esc(day)+'</span></div></div>'+(r?.feedback?'<p class="notice" dir="auto">'+esc(r.feedback)+'</p>':'')+(editable?'<form id="salesDailyForm"><div class="fields">'+inputs+'</div><p class="error" role="alert"></p><div class="modalfoot"><button class="light" type="submit" value="Draft">'+dailyLabel('Save draft')+'</button><button class="primary" type="submit" value="Submitted">'+dailyLabel('Submit daily report')+'</button></div></form>':'<div class="fields">'+inputs+'</div><p class="hint">'+(ar?'تم إرسال التقرير. يمكنك الاطلاع على البيانات هنا.':'Your report has been submitted. You can review it here.')+'</p>')+'</section>';
+}
 function reportBoard(){
+ if(me.role==='sales_employee')return salesEmployeeReportView();
  const ar=localStorage.getItem('ic-language')==='ar'||me.role==='accountant';
  const todayRows=reports.items.filter(r=>r.workday===day);
  const members=reports.team.filter(p=>p.role==='sales_employee'||(p.role==='cloud_engineer'&&/far(?:e)?id|فريد/i.test(p.name||'')));
@@ -34,6 +48,18 @@ function openDaily(id,date){
  dlg.showModal()
 }
 async function reportRefresh(){try{reports=await fetchReports();render()}catch(e){toast(e.message)}}
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='salesDailyForm')return;
+ e.preventDefault();
+ const form=e.target,old=reports.items.find(x=>x.author===me.id&&x.workday===day);
+ const stage=e.submitter?.value||'Submitted';
+ const content=Object.fromEntries(new FormData(form));
+ try{
+  await api('reports','POST',{author:me.id,workday:day,revision:old?.revision||0,stage,content});
+  reports=await fetchReports();render();
+  toast(localStorage.getItem('ic-language')==='ar'?(stage==='Draft'?'تم حفظ المسودة':'تم إرسال التقرير إلى المدير'):(stage==='Draft'?'Draft saved':'Daily report sent to your manager'));
+ }catch(err){form.querySelector('.error').textContent=err.message}
+});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.report)openDaily(b.dataset.report,b.dataset.date);if(b.dataset.range){period=b.dataset.range;reportRefresh()}if(b.id==='nowday'){day=today();reportRefresh()}});
 document.addEventListener('change',e=>{if(e.target.id==='workday'&&e.target.value){day=e.target.value;reportRefresh()}},true);
 
