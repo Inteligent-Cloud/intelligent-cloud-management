@@ -304,7 +304,7 @@ def handle(d,e):
   if u['role']!='accountant':raise Error(403,'Only the accountant can upload finance reports.')
   b=body(e,7_500_000);filename=b.get('filename');encoded=b.get('data')
   if not isinstance(filename,str) or not isinstance(encoded,str):raise Error(400,'Choose a PDF report.')
-  filename=re.sub(r'[^A-Za-z0-9._ -]','_',filename.strip())[:150]
+  filename=Path(filename.replace('\\\\','/')).name.strip()\n  filename=re.sub(r'[\\x00-\\x1f\\x7f/\\\\]','_',filename)[:150]
   if not filename.lower().endswith('.pdf'):raise Error(400,'Only PDF files are allowed.')
   try:raw=base64.b64decode(encoded,validate=True)
   except (ValueError,base64.binascii.Error):raise Error(400,'Invalid PDF file.')
