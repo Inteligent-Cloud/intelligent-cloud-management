@@ -19,7 +19,7 @@ pipeline {
                     test -f static/khaled-finance.js
                     grep -q "/khaled-finance.js" app.py
                     grep -q "/api/khaled-finance-board" app.py
-                    python -m py_compile app.py
+                    python3 -m py_compile app.py
                     echo "Source validation successful"
                 '''
             }
