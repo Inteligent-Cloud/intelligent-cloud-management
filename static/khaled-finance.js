@@ -1,6 +1,6 @@
 /* Khaled finance live dashboard. Accountant edits; CEO has read-only live view. */
 let khaledFinanceData=null,khaledFinanceRevision=0,khaledFinanceUpdated='',khaledFinanceSaveTimer=null,khaledFinanceSaving=false,khaledFinanceActiveTab='daily';
-const emptyKhaledFinance=()=>({cash_available:'',facilities_used:'',facilities_remaining:'',expected_collections_7d:'',required_payments_7d:'',net_liquidity_30d:'',overdue_customers:'',hardware_software_profitability:'',cloud_profitability:'',cloud_remaining_capital:''});
+const emptyKhaledFinance=()=>({bank_arabic:'',bank_alahli:'',bank_sifi:'',facilities_used:'',facilities_remaining:'',expected_collections_7d:'',required_payments_7d:'',net_liquidity_30d:'',overdue_1_30:'',overdue_31_60:'',overdue_61_plus:'',hardware_software_profitability:'',cloud_profitability:'',cloud_remaining_capital:''});
 const kfAr=()=>localStorage.getItem('ic-language')==='ar';
 const kfText=(en,ar)=>kfAr()?ar:en;
 async function fetchKhaledFinanceBoard(){
@@ -23,13 +23,17 @@ function khaledFinanceSection(title,fields,tab){
 function khaledFinanceBoardView(){
  khaledFinanceData=khaledFinanceData||(khaledFinanceData=emptyKhaledFinance());
  const readOnly=me?.role==='ceo',ar=kfAr();
- const daily=khaledFinanceField('cash_available','Available bank balance','الرصيد البنكي المتاح',readOnly)+
+ const daily=khaledFinanceField('bank_arabic','Bank Al Arabi','البنك العربي',readOnly)+
+ khaledFinanceField('bank_alahli','Saudi National Bank (Al Ahli)','البنك الأهلي',readOnly)+
+ khaledFinanceField('bank_sifi','SIFI Bank','بنك SIFI',readOnly)+
  khaledFinanceField('facilities_used','Bank facilities used','التسهيلات البنكية المستخدمة',readOnly)+
  khaledFinanceField('facilities_remaining','Bank facilities remaining','التسهيلات البنكية المتبقية',readOnly)+
  khaledFinanceField('expected_collections_7d','Expected collections within 7 days','التحصيل المتوقع خلال 7 أيام',readOnly)+
  khaledFinanceField('required_payments_7d','Required payments within 7 days','المدفوعات المطلوبة خلال 7 أيام',readOnly)+
  khaledFinanceField('net_liquidity_30d','Expected net liquidity within 30 days','صافي السيولة المتوقع خلال 30 يوم',readOnly)+
- khaledFinanceField('overdue_customers','Overdue customers','العملاء المتأخرون',readOnly,'textarea');
+ khaledFinanceField('overdue_1_30','Overdue balances · 1–30 days','المبالغ المتأخرة · من 1 إلى 30 يوم',readOnly)+
+ khaledFinanceField('overdue_31_60','Overdue balances · 31–60 days','المبالغ المتأخرة · من 31 إلى 60 يوم',readOnly)+
+ khaledFinanceField('overdue_61_plus','Overdue balances · 61+ days','المبالغ المتأخرة · أكثر من 60 يوم',readOnly);
  const weekly=khaledFinanceField('hardware_software_profitability','Hardware & Software profitability','ربحية قسم الأجهزة والبرامج',readOnly)+
  khaledFinanceField('cloud_profitability','Cloud Services profitability','ربحية قسم الكلاود',readOnly)+
  khaledFinanceField('cloud_remaining_capital','Remaining Cloud capital','رأس المال المتبقي للكلاود',readOnly);
