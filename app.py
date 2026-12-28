@@ -1,5 +1,5 @@
 """Intelligent Cloud CEO & employee workspace. WSGI application."""
-import os, json, secrets, hashlib, hmac, re, time, sqlite3, uuid, datetime, threading
+import os, json, secrets, hashlib, hmac, re, time, sqlite3, uuid, datetime, threading, base64
 from pathlib import Path
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs
@@ -105,6 +105,7 @@ SCHEMA=[
  """CREATE TABLE IF NOT EXISTS cloud_manager_dashboard(unit TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE TABLE IF NOT EXISTS deputy_fahad_dashboard(id TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
  """CREATE TABLE IF NOT EXISTS khaled_finance_dashboard(id TEXT PRIMARY KEY,content TEXT NOT NULL,updated TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)""",
+ """CREATE TABLE IF NOT EXISTS khaled_finance_reports(id TEXT PRIMARY KEY,filename TEXT NOT NULL,pdf_data TEXT NOT NULL,created TEXT NOT NULL,created_by TEXT NOT NULL REFERENCES users(id))""",
  """CREATE INDEX IF NOT EXISTS idx_sales_followups_employee_at ON sales_followups(employee_id,followup_at)""",
 """CREATE INDEX IF NOT EXISTS daily_sales_reports_date ON daily_sales_reports(report_date,employee_id)"""
 ]
@@ -203,7 +204,7 @@ def clean_record(d,u,b,old=None):
 def body(e):
  try:n=int(e.get('CONTENT_LENGTH') or 0)
  except ValueError:raise Error(400,'Invalid request.')
- if n<0 or n>2_000_000:raise Error(413,'Request too large.')
+ if n<0 or n>max_bytes:raise Error(413,'Request too large.')
  try:
   b=json.loads(e['wsgi.input'].read(n) or b'{}')
   if not isinstance(b,dict):raise ValueError()
@@ -295,6 +296,29 @@ def handle(d,e):
    new_revision=revision+1
   audit(d,u,'deputy_fahad_dashboard_update','fahad','Live Deputy GM dashboard')
   return response(200,{'ok':True,'revision':new_revision,'updated':stamp})
+ if path=='/api/khaled-finance-reports' and method=='GET':
+  if u['role'] not in {'accountant','ceo'}:raise Error(403,'Finance reports unavailable.')
+  rows=d.all('SELECT id,filename,created FROM khaled_finance_reports ORDER BY created DESC')
+  return response(200,[{'id':r['id'],'filename':r['filename'],'created':r['created']} for r in rows])
+ if path=='/api/khaled-finance-reports' and method=='POST':
+  if u['role']!='accountant':raise Error(403,'Only the accountant can upload finance reports.')
+  b=body(e,7_500_000);filename=b.get('filename');encoded=b.get('data')
+  if not isinstance(filename,str) or not isinstance(encoded,str):raise Error(400,'Choose a PDF report.')
+  filename=re.sub(r'[^A-Za-z0-9._ -]','_',filename.strip())[:150]
+  if not filename.lower().endswith('.pdf'):raise Error(400,'Only PDF files are allowed.')
+  try:raw=base64.b64decode(encoded,validate=True)
+  except (ValueError,base64.binascii.Error):raise Error(400,'Invalid PDF file.')
+  if not raw.startswith(b'%PDF-') or len(raw)>5_000_000:raise Error(400,'PDF must be valid and no larger than 5 MB.')
+  doc_id=str(uuid.uuid4());stamp=iso()
+  d.q('INSERT INTO khaled_finance_reports(id,filename,pdf_data,created,created_by) VALUES(?,?,?,?,?)',(doc_id,filename,base64.b64encode(raw).decode('ascii'),stamp,u['id']))
+  audit(d,u,'khaled_finance_report_upload',doc_id,filename)
+  return response(201,{'ok':True,'id':doc_id,'filename':filename,'created':stamp})
+ if path.startswith('/api/khaled-finance-reports/') and method=='GET':
+  if u['role'] not in {'accountant','ceo'}:raise Error(403,'Finance reports unavailable.')
+  doc_id=path.rsplit('/',1)[-1]
+  row=d.one('SELECT filename,pdf_data FROM khaled_finance_reports WHERE id=?',(doc_id,))
+  if not row:raise Error(404,'Finance report not found.')
+  return response(200,{'filename':row['filename'],'data':row['pdf_data']})
  if path=='/api/khaled-finance-board' and method=='GET':
   if u['role'] not in {'accountant','ceo'}:raise Error(403,'Khaled finance dashboard unavailable.')
   row=d.one('SELECT content,updated,revision FROM khaled_finance_dashboard WHERE id=?',('khaled',))
