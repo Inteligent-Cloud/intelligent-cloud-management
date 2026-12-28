@@ -421,3 +421,51 @@ html[dir="rtl"] select {
  .shell.manager .nav button.active{box-shadow:inset 3px 0 0 #3974c8}
 }
 @media(prefers-reduced-motion:reduce){.shell.manager .nav button,.shell.manager .nav button .icon,.manager-dashboard .bar .fill,.manager-dashboard .week button{transition:none!important}}
+
+
+/* Sales manager workspace — refined visual treatment */
+.sales-board{gap:18px;animation:salesBoardEnter .45s ease both}
+@keyframes salesBoardEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.sales-board>.board-toolbar{position:relative;isolation:isolate;overflow:hidden;min-height:104px;padding:22px 25px;border:0;border-radius:17px;color:#fff;background:linear-gradient(112deg,#132847 0%,#1d477b 58%,#2874a6 100%);box-shadow:0 12px 28px #183b7022}
+.sales-board>.board-toolbar:after{content:"";position:absolute;z-index:-1;width:190px;height:190px;right:7%;top:-105px;border:1px solid #ffffff35;border-radius:50%;box-shadow:0 0 0 24px #ffffff0c,0 0 0 49px #ffffff08}
+.sales-board>.board-toolbar>div:first-child b{display:block;font-size:17px;letter-spacing:-.25px;color:#fff}
+.sales-board>.board-toolbar small{margin-top:6px;color:#d7e7fa;font-size:12px}
+.sales-board .board-save-state{padding:7px 11px;border:1px solid #ffffff38;border-radius:30px;background:#ffffff14;color:#f3f8ff;font-weight:650;white-space:nowrap}
+.sales-board .board-section{position:relative;overflow:hidden;border:1px solid #e5eaf2;border-radius:15px;background:var(--card);box-shadow:0 5px 17px #172b4d08;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.sales-board .board-section:hover{transform:translateY(-2px);border-color:#d4dfef;box-shadow:0 10px 24px #172b4d10}
+.sales-board .board-section>.panelhead{padding-bottom:13px;border-bottom:1px solid #edf1f6;margin-bottom:14px}
+.sales-board .board-section>.panelhead h2{font-size:15px;letter-spacing:-.2px}
+.sales-board .board-section>.panelhead h2:before{content:"";display:inline-block;width:4px;height:17px;margin-right:9px;vertical-align:-4px;border-radius:5px;background:linear-gradient(#3986df,#35b6a0)}
+.sales-board .board-kpis{gap:12px}
+.sales-board .board-kpis .metric{position:relative;overflow:hidden;border:1px solid #e8edf5;border-radius:12px;background:linear-gradient(145deg,#fff,#f8faff);padding:17px 16px;transition:transform .2s ease,box-shadow .2s ease}
+.sales-board .board-kpis .metric:nth-child(1){border-top:3px solid #2585c7}
+.sales-board .board-kpis .metric:nth-child(2){border-top:3px solid #20a58d}
+.sales-board .board-kpis .metric:nth-child(3){border-top:3px solid #8b70d6}
+.sales-board .board-kpis .metric:nth-child(4){border-top:3px solid #d69a3b}
+.sales-board .board-kpis .metric:hover{transform:translateY(-3px);box-shadow:0 9px 20px #172b4d10}
+.sales-board .board-kpis .metric>span{font-size:11px;font-weight:700;color:#66758b}
+.sales-board .board-kpis .metric input{border:1px solid #dfe7f1;border-radius:9px;padding:10px 11px;background:#fff;color:#172b4d;transition:border-color .18s ease,box-shadow .18s ease}
+.sales-board .board-kpis .metric input:focus,.sales-board .board-table input:focus{outline:0;border-color:#438cda;box-shadow:0 0 0 3px #438cda20}
+.sales-board .board-kpis .metric small{margin-top:8px;color:#77869a;font-size:11px}
+.sales-board .board-progress{padding:14px 15px 2px;border-radius:11px;background:#f6f9fd}
+.sales-board .board-progress>div:first-child{color:#50627b;font-weight:650}
+.sales-board .board-progress>div:first-child b{color:#1e6ca9;font-size:15px}
+.sales-board .board-progress-track{height:10px;background:#e6edf6}
+.sales-board .board-progress-track progress::-webkit-progress-value{background:linear-gradient(90deg,#2585c7,#35b6a0);transition:width .5s ease}
+.sales-board .board-progress-track progress::-moz-progress-bar{background:linear-gradient(90deg,#2585c7,#35b6a0)}
+.sales-board .tablewrap{border:1px solid #edf1f6;border-radius:10px;overflow:auto}
+.sales-board .board-table{border-collapse:separate;border-spacing:0;width:100%}
+.sales-board .board-table thead th{padding:11px 12px;background:#f3f7fc;color:#52647c;font-size:11px;font-weight:750;white-space:nowrap;border-bottom:1px solid #e4eaf2}
+.sales-board .board-table tbody td{padding:9px 10px;border-bottom:1px solid #edf1f6;background:#fff}
+.sales-board .board-table tbody tr:last-child td{border-bottom:0}
+.sales-board .board-table tbody tr:hover td{background:#f9fbfe}
+.sales-board .board-table input{min-width:115px;padding:9px 10px;border-color:#e2e8f0;border-radius:8px;background:#fff;font-size:12px;transition:border-color .18s ease,box-shadow .18s ease}
+.sales-board .board-section .light.small{border:1px solid #dce7f5;border-radius:8px;background:#f1f6fc;color:#23659e;font-weight:700;transition:background .18s ease,transform .18s ease}
+.sales-board .board-section .light.small:hover{background:#e4effb;transform:translateY(-1px)}
+.sales-board .board-table .danger-text{font-size:12px;font-weight:650}
+.sales-board .board-updated{padding:9px 12px;border-radius:8px;background:#f5f8fc;color:#718096}
+.sales-board .board-month{font-weight:650}
+.sales-board .board-month input{padding:8px 10px;border:1px solid #dfe7f1;border-radius:8px;background:#fff;color:var(--text)}
+@media(max-width:720px){.sales-board>.board-toolbar{padding:18px}.sales-board .board-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-board .board-section{padding:14px}.sales-board .board-table{min-width:620px}}
+@media(max-width:480px){.sales-board .board-kpis{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sales-board,.sales-board .board-section,.sales-board .board-kpis .metric{animation:none;transition:none}}
