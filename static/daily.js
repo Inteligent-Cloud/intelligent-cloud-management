@@ -11,7 +11,7 @@ async function fetchReports(){const [a,b]=reportSpan();return api('reports?from=
 function reportBoard(){
  const ar=localStorage.getItem('ic-language')==='ar'||me.role==='accountant';
  const todayRows=reports.items.filter(r=>r.workday===day);
- const members=reports.team.filter(p=>p.role==='sales_employee'||(p.role==='cloud_engineer'&&/farid|فريد/i.test(p.name||'')));
+ const members=reports.team.filter(p=>p.role==='sales_employee'||(p.role==='cloud_engineer'&&/far(?:e)?id|فريد/i.test(p.name||'')));
  const cards=members.map(p=>{
   const r=todayRows.find(x=>x.author===p.id);
   const status=r?.stage||(day>today()?'Upcoming':'Not submitted');
