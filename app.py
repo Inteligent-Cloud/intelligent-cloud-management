@@ -314,6 +314,14 @@ def handle(d,e):
   d.q('INSERT INTO khaled_finance_reports(id,filename,pdf_data,created,created_by) VALUES(?,?,?,?,?)',(doc_id,filename,base64.b64encode(raw).decode('ascii'),stamp,u['id']))
   audit(d,u,'khaled_finance_report_upload',doc_id,filename)
   return response(201,{'ok':True,'id':doc_id,'filename':filename,'created':stamp})
+ if path.startswith('/api/khaled-finance-reports/') and method=='DELETE':
+  if u['role']!='accountant':raise Error(403,'Only the accountant can delete finance reports.')
+  doc_id=path.rsplit('/',1)[-1]
+  row=d.one('SELECT filename FROM khaled_finance_reports WHERE id=?',(doc_id,))
+  if not row:raise Error(404,'Finance report not found.')
+  d.q('DELETE FROM khaled_finance_reports WHERE id=?',(doc_id,))
+  audit(d,u,'khaled_finance_report_delete',doc_id,row['filename'])
+  return response(200,{'ok':True})
  if path.startswith('/api/khaled-finance-reports/') and method=='GET':
   if u['role'] not in {'accountant','ceo'}:raise Error(403,'Finance reports unavailable.')
   doc_id=path.rsplit('/',1)[-1]
