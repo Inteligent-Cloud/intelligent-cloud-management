@@ -1,15 +1,16 @@
 /* Khaled finance live dashboard. Accountant edits; CEO has read-only live view. */
-let khaledFinanceData=null,khaledFinanceRevision=0,khaledFinanceUpdated='',khaledFinanceSaveTimer=null,khaledFinanceSaving=false,khaledFinanceActiveTab='daily';
+let khaledFinanceReports=[],khaledFinanceData=null,khaledFinanceRevision=0,khaledFinanceUpdated='',khaledFinanceSaveTimer=null,khaledFinanceSaving=false,khaledFinanceActiveTab='daily';
 const emptyKhaledFinance=()=>({bank_arabic:'',bank_alahli:'',bank_sifi:'',facilities_used:'',facilities_remaining:'',expected_collections_7d:'',required_payments_7d:'',net_liquidity_30d:'',overdue_1_30:'',overdue_31_60:'',overdue_61_plus:'',hardware_software_profitability:'',cloud_profitability:'',cloud_remaining_capital:''});
 const kfAr=()=>localStorage.getItem('ic-language')==='ar';
 const kfText=(en,ar)=>kfAr()?ar:en;
 async function fetchKhaledFinanceBoard(){
  if(!['accountant','ceo'].includes(me?.role))return false;
  const r=await api('khaled-finance-board');
+ const reports=await api('khaled-finance-reports');const reportsChanged=JSON.stringify(reports)!==JSON.stringify(khaledFinanceReports);khaledFinanceReports=reports;
  const changed=khaledFinanceRevision!==Number(r.revision||0)||khaledFinanceUpdated!==String(r.updated||'');
  khaledFinanceData={...emptyKhaledFinance(),...(r.content||{})};
  khaledFinanceRevision=Number(r.revision||0);khaledFinanceUpdated=String(r.updated||'');
- return changed;
+ return changed||reportsChanged;
 }
 function khaledFinanceField(key,en,ar,readOnly=false,type='number'){
  const d=khaledFinanceData||(khaledFinanceData=emptyKhaledFinance()),value=String(d[key]??''),label=kfText(en,ar);
@@ -41,6 +42,10 @@ function khaledFinanceBoardView(){
  '<div class="board-toolbar"><div><b>'+kfText('Khaled · Finance Live Dashboard','خالد · لوحة المالية المباشرة')+'</b><small>'+kfText('Updates are saved automatically and shared live with Abu Fahad.','يتم حفظ التحديثات تلقائيًا وتظهر مباشرة لدى أبو فهد.')+'</small></div><div class="board-save-state" id="khaledFinanceSaveState" role="status">'+(readOnly?kfText('Live management view','عرض مباشر للإدارة'):kfText('Auto-save enabled','الحفظ التلقائي مفعّل'))+'</div></div>'+
  '<div class="tabs deputy-board-tabs" role="tablist"><button type="button" data-kf-tab="daily" class="'+(khaledFinanceActiveTab==='daily'?'active':'')+'" aria-selected="'+(khaledFinanceActiveTab==='daily')+'">'+kfText('Daily','يومي')+'</button><button type="button" data-kf-tab="weekly" class="'+(khaledFinanceActiveTab==='weekly'?'active':'')+'" aria-selected="'+(khaledFinanceActiveTab==='weekly')+'">'+kfText('Weekly','أسبوعي')+'</button></div>'+
  khaledFinanceSection(kfText('Daily','يومي'),daily,'daily')+khaledFinanceSection(kfText('Weekly','أسبوعي'),weekly,'weekly')+
+ '<section class="panel board-section kf-reports"><div class="panelhead"><h2>'+kfText('Financial reports','التقارير المالية')+'</h2></div>'+
+ (readOnly?'':'<div class="metric deputy-field"><label for="kfPdfUpload">'+kfText('Attach reports (PDF only)','إرفاق تقارير (PDF فقط)')+'</label><input id="kfPdfUpload" type="file" accept="application/pdf,.pdf"><button type="button" class="primary" id="kfUploadReport">'+kfText('Upload report','رفع التقرير')+'</button><small>'+kfText('PDF files up to 5 MB.','ملفات PDF بحد أقصى 5 ميجابايت.')+'</small></div>')+
+ '<div id="kfReportsList">'+(khaledFinanceReports.length?khaledFinanceReports.map(r=>'<div class="metric deputy-field"><span>'+esc(r.filename)+'<small>'+esc(new Date(r.created).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}))+'</small></span><button type="button" class="light" data-kf-report="'+esc(r.id)+'">'+kfText('View PDF','عرض PDF')+'</button></div>').join(''):'<p>'+kfText('No financial reports uploaded yet.','لا توجد تقارير مالية مرفوعة حتى الآن.')+'</p>')+'</div></section>'+
+
  '<p class="board-updated">'+kfText('Last update:','آخر تحديث:')+' '+esc(khaledFinanceUpdated?new Date(khaledFinanceUpdated).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}):kfText('No saved updates yet','لا توجد تحديثات محفوظة بعد'))+'</p></div>';
 }
 function queueKhaledFinanceSave(){
@@ -67,6 +72,19 @@ function bindKhaledFinanceBoard(){
   khaledFinanceActiveTab=btn.dataset.kfTab;
   root.querySelectorAll('[data-kf-tab]').forEach(x=>{const active=x===btn;x.classList.toggle('active',active);x.setAttribute('aria-selected',String(active))});
   root.querySelectorAll('[data-kf-panel]').forEach(p=>p.hidden=p.dataset.kfPanel!==khaledFinanceActiveTab);
+ }));
+ const upload=document.getElementById('kfUploadReport');
+ if(upload)upload.addEventListener('click',async()=>{
+  const picker=document.getElementById('kfPdfUpload'),file=picker?.files?.[0];if(!file)return toast(kfText('Choose a PDF first.','اختر ملف PDF أولاً.'),'error');
+  if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf'))return toast(kfText('Only PDF files are allowed.','مسموح بملفات PDF فقط.'),'error');
+  if(file.size>5*1024*1024)return toast(kfText('PDF must be 5 MB or smaller.','حجم ملف PDF يجب ألا يتجاوز 5 ميجابايت.'),'error');
+  upload.disabled=true;
+  try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file)});
+   await api('khaled-finance-reports','POST',{filename:file.name,data});khaledFinanceReports=await api('khaled-finance-reports');render();toast(kfText('Financial report uploaded.','تم رفع التقرير المالي بنجاح.'));
+  }catch(e){fail(e)}finally{upload.disabled=false}
+ });
+ root.querySelectorAll('[data-kf-report]').forEach(btn=>btn.addEventListener('click',async()=>{
+  try{const doc=await api('khaled-finance-reports/'+encodeURIComponent(btn.dataset.kfReport));const bytes=Uint8Array.from(atob(doc.data),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=doc.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){fail(e)}
  }));
  if(me?.role!=='accountant')return;
  root.querySelectorAll('[data-kf-key]').forEach(el=>el.addEventListener('input',()=>{
