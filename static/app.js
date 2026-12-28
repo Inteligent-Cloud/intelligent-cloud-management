@@ -124,6 +124,7 @@ function pageBody(){
  return page==='my-meetings'?myMeetingsView():page==='daily'?reportBoard():page==='deputy-board'?deputyFahadBoardView():page==='finance'&&['accountant','ceo'].includes(me?.role)?khaledFinanceBoardView():page==='day'?dayView():page==='sales-board'?salesManagerBoardView():page==='cloud-board'?cloudManagerBoardView():page==='overview'?(ceo()?overview():teamOverview()):page==='users'?userView():page==='audit'?auditView():page==='password'?passwordView():recordsView()
 }
 function headingAction(){
+ if(page==='finance'&&['accountant','ceo'].includes(me?.role))return '';
  if(page==='my-meetings')return '<button class="primary" data-meeting-new>＋ New appointment</button>';if(!statuses[page]||page==='agenda'&&!manager())return '';
  return '<button class="primary" data-new="'+page+'">'+icon('plus')+(page==='agenda'?'Assign task':page==='approvals'?'Request approval':'New record')+'</button>'
 }
