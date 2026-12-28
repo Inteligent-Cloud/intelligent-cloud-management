@@ -304,8 +304,8 @@ def handle(d,e):
   b=body(e);content=b.get('content');revision=b.get('revision')
   if isinstance(revision,bool) or not isinstance(revision,int) or revision<0:raise Error(400,'Invalid dashboard revision.')
   if not isinstance(content,dict):raise Error(400,'Invalid dashboard data.')
-  numeric={'cash_available','facilities_used','facilities_remaining','expected_collections_7d','required_payments_7d','net_liquidity_30d','hardware_software_profitability','cloud_profitability','cloud_remaining_capital'}
-  text_fields={'overdue_customers'}
+  numeric={'bank_arabic','bank_alahli','bank_sifi','facilities_used','facilities_remaining','expected_collections_7d','required_payments_7d','net_liquidity_30d','overdue_1_30','overdue_31_60','overdue_61_plus','hardware_software_profitability','cloud_profitability','cloud_remaining_capital'}
+  text_fields=set()
   clean={}
   for key in numeric|text_fields:
    value=content.get(key,'')
