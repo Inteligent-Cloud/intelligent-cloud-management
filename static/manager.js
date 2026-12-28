@@ -88,21 +88,19 @@ function managerDashboard(){
  const amount=xs=>xs.length?money(sumOf(xs)):'—';
  const kpis='<div class="grid">'+metric('Today’s actions',due.length,'Scheduled for '+niceDate(day,{day:'numeric',month:'short'}),'meetings','blue','agenda')+metric('Overdue work',late.length,'Requires attention','clock',late.length?'red':'blue','agenda','Overdue')+metric('Pending approvals',approvals.length,ceo()?'Awaiting your decision':'Awaiting CEO decision','approvals',approvals.length?'amber':'blue','approvals','Pending')+metric('Awaiting task review',review.length,'Submitted by employees','check',review.length?'amber':'blue','agenda','Needs review')+'</div>';
  const company=ceo()?'<section class="panel section"><div class="panelhead"><h2>Company performance</h2>'+viewAll('overview','','Executive overview')+'</div><div class="grid figures">'+metric('Recorded revenue',amount(revenue),'All recorded dates')+metric('Recorded profit',revenue.length&&cost.length?money(sumOf(revenue)-sumOf(cost)):'—','Revenue less recorded costs')+metric('Sales pipeline',amount(pipeline),'Open opportunities')+metric('Won MRR',won.length?money(sumOf(won,'mrr')):'—','Monthly recurring revenue')+'</div></section>':'';
- const charts=ceo()?panel('Sales pipeline',svgPipeline(r),viewAll('sales'),'section'):'';
  const submissions=review.length?review.slice(0,6).map(x=>'<div class="row"><div class="grow"><strong>'+esc(x.title)+'</strong><small>'+esc(name(x.assigned_id||x.owner_id))+' · '+esc(x.unit)+'</small></div><button class="link" data-edit="'+esc(x.id)+'">Review</button><button class="primary small" data-progress="'+esc(x.id)+'" data-status="Approved">Approve</button></div>').join(''):empty('No tasks waiting for review.');
  const week='<div class="week">'+[-2,-1,0,1,2,3,4].map(n=>{const d=addDays(day,n),dt=new Date(d+'T12:00:00Z');return '<button data-day="'+d+'" class="'+(d===day?'active':'')+'"><small>'+dt.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})+'</small><b>'+dt.getUTCDate()+'</b><small>'+open.filter(x=>x.due===d).length+' due</small></button>'}).join('')+'</div>';
  return kpis+meetingPanel()+company+
  '<div class="section">'+panel('Tasks overview',taskDonut(tasks)+'<div class="summary"><div><span>Total tasks</span><b>'+tasks.length+'</b></div><div><span>Awaiting review</span><b>'+review.length+'</b></div></div>',viewAll('agenda','','Manage tasks'))+'</div>'+
- charts+
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
- '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+'</div>'+panel('Recent activity',recentActivity(r),ceo()?viewAll('audit','','Activity log'):'')+'</div>'+
+ '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+'</div></div>'+
  panel('Employee performance',employeePerformance(r),'','section');
 }
 /* Department managers: team view without company financials. */
 function teamOverview(){
  const r=selected();
- return panel('Department summaries',departmentSummary(r))+(panel('Employee performance',employeePerformance(r),'','section'))+'<div class="twocol section">'+panel('Recent activity',recentActivity(r))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'))+'</div>';
+ return panel('Department summaries',departmentSummary(r))+(panel('Employee performance',employeePerformance(r),'','section'))+panel('Management risks',list(r.filter(x=>x.category==='risks'&&isOpen(x)),'No open risks recorded.'),viewAll('risks'),'section');
 }
 function overview(){
  const r=selected(),rev=r.filter(x=>x.category==='finance'&&x.payload.type==='Revenue'),cost=r.filter(x=>x.category==='finance'&&x.payload.type==='Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won'),show=(a,k)=>a.length?money(sumOf(a,k)):'—';
