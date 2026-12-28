@@ -384,3 +384,40 @@ html[dir="rtl"] select {
 @keyframes manager-rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:650px){.manager-hero{min-height:160px;padding:22px 20px}.manager-hero-orbit{right:-105px;opacity:.55}.manager-hero-copy{max-width:78%}.manager-hero p{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.manager-dashboard *{animation:none!important;transition:none!important}}
+
+
+/* Manager workspace: refined navigation and chart bars */
+.shell.manager .sidebar{background:linear-gradient(180deg,#fff 0%,#f8faff 100%);border-right-color:#dce5f3;box-shadow:5px 0 22px #14213d08}
+.shell.manager .brand{padding:20px 17px 17px;border-bottom:1px solid #e9eef7;margin:0 10px 8px}
+.shell.manager .brand .logo{background:linear-gradient(145deg,#2457a4,#17345f);box-shadow:0 5px 12px #1d4e8930}
+.shell.manager .brand b{letter-spacing:-.2px}
+.shell.manager .nav{padding:4px 13px 14px;scrollbar-width:thin;scrollbar-color:#d5deed transparent}
+.shell.manager .nav p{color:#8996ad;font-size:10px;letter-spacing:1.15px;margin:19px 10px 7px}
+.shell.manager .nav button{position:relative;border-radius:10px;margin:2px 0;padding:10px 11px;color:#53627c;transition:background .18s ease,color .18s ease,transform .18s ease}
+.shell.manager .nav button .icon{width:17px;height:17px;color:#8291aa;transition:color .18s ease,transform .18s ease}
+.shell.manager .nav button:hover{background:#edf3fc;color:#1c4279;transform:translateX(2px)}
+.shell.manager .nav button:hover .icon{color:#3568ad}
+.shell.manager .nav button.active{color:#174783;background:linear-gradient(100deg,#e7effd,#f1f5fc);font-weight:700;box-shadow:inset 3px 0 0 #3974c8}
+.shell.manager .nav button.active .icon{color:#2864ad}
+.shell.manager .nav button.active:after{content:"";position:absolute;right:10px;width:5px;height:5px;border-radius:50%;background:#3974c8;opacity:.8}
+.shell.manager .nav em{background:#fff0d9;color:#9b6416;box-shadow:0 1px 3px #14213d12}
+.shell.manager .account{margin:0 10px;border-top:1px solid #e4eaf4;background:#f5f8fd;border-radius:12px 12px 0 0;padding:13px 10px}
+.shell.manager .account .avatar{background:linear-gradient(145deg,#dce9fc,#c8dafa);color:#204d88}
+.shell.manager .account button{border-radius:8px}
+.shell.manager .account button:hover{background:#e7eef9;color:#2457a4}
+.manager-dashboard .bar .track{fill:#edf1f7}
+.manager-dashboard .bar .fill{fill:#4c7fca;transition:width .65s cubic-bezier(.2,.75,.25,1),fill .2s ease}
+.manager-dashboard .bar .fill.won{fill:#25a18e}
+.manager-dashboard .bar .fill.lost{fill:#bdc6d4}
+.manager-dashboard .pipeline-chart .bar .fill{filter:drop-shadow(0 2px 2px #2457a422)}
+.manager-dashboard .board-progress-track i{background:linear-gradient(90deg,#3474c5,#24a18e)}
+.manager-dashboard .board-progress-track{background:#edf1f7}
+.manager-dashboard .week button{border-radius:10px;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.manager-dashboard .week button:hover{transform:translateY(-2px);border-color:#b9cbea}
+.manager-dashboard .week button.active{background:linear-gradient(135deg,#2457a4,#3978c7);border-color:#2457a4;box-shadow:0 5px 13px #2457a433}
+@media(max-width:860px){
+ .shell.manager .sidebar{background:linear-gradient(180deg,#fff 0%,#f5f8fe 100%);box-shadow:none}
+ .shell.manager .sidebar.open{box-shadow:12px 0 36px #14213d24}
+ .shell.manager .nav button.active{box-shadow:inset 3px 0 0 #3974c8}
+}
+@media(prefers-reduced-motion:reduce){.shell.manager .nav button,.shell.manager .nav button .icon,.manager-dashboard .bar .fill,.manager-dashboard .week button{transition:none!important}}
