@@ -73,7 +73,7 @@ def handle_report(d,u,e,body,Error,audit,iso):
    if key=="Follow-up date":val=date(val)
    clean[key]=val
   if u["role"]=="accountant" and any(k not in clean for k in fields("accountant")):fail(400,"يرجى إدخال قيمة لكل بند، واكتب 0 إذا لم توجد حركة.")
-  if stage=="Submitted" and u["role"]!="accountant" and not all(clean.get(k) for k in ("Results","Next working day")):fail(400,"Enter results and next working day.")
+  if stage=="Submitted" and u["role"] not in ("accountant","sales_employee") and not all(clean.get(k) for k in ("Results","Next working day")):fail(400,"Enter results and next working day.")
   def derived(key,a,b,op):
    if a in clean and b in clean:clean[key]=str(op(Decimal(clean[a]),Decimal(clean[b])))
   derived("Quoted gross profit SAR","Quoted SAR","Direct cost SAR",lambda a,b:a-b)
