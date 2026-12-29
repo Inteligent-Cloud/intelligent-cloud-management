@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const UNITS=['Corporate','Hardware & Software','Cloud Services'], roles=['deputy','sales_manager','cloud_manager','sales_employee','cloud_engineer','accountant','employee'], labels={day:'Dashboard',daily:'Daily reports',overview:'Executive overview','sales-board':'Sales Manager Dashboard','cloud-board':'Cloud Manager Dashboard',agenda:'Tasks & assignments',approvals:'Approvals',finance:'Finance',collections:'Collections & payables',sales:'Sales pipeline',customers:'Customers',operations:'Operations',contracts:'Contracts & renewals',people:'Employee KPIs',targets:'Business targets',risks:'Risks & issues',meetings:'Meeting minutes',users:'User administration',audit:'Activity log',password:'Change password','deputy-board':'Fahad · Live Dashboard'};
+const UNITS=['Corporate','Hardware & Software','Cloud Services'], roles=['deputy','sales_manager','cloud_manager','sales_employee','cloud_engineer','accountant','employee'], labels={day:'Dashboard',daily:'Daily reports',overview:'Executive overview','sales-board':'Sales Manager Dashboard','cloud-board':'Cloud Manager Dashboard',agenda:'Daily tasks',approvals:'Approvals',finance:'Finance',collections:'Collections & payables',sales:'Sales pipeline',customers:'Customers',operations:'Operations',contracts:'Contracts & renewals',people:'Employee KPIs',targets:'Business targets',risks:'Risks & issues',meetings:'Meeting minutes',users:'User administration',audit:'Activity log',password:'Change password','deputy-board':'Fahad · Live Dashboard'};
 const statuses={agenda:['Open','In progress','Done','Needs review','Approved'],approvals:['Pending','Approved','Rejected'],finance:['Recorded','Outstanding','Collected','Paid'],collections:['Open','Partially settled','Settled','Disputed'],sales:['Lead','Assessment','Proposal','Negotiation','Won','Lost'],customers:['Prospect','Active','Inactive'],operations:['Not started','In progress','At risk','Complete'],contracts:['Active','Renewal pending','Expired','Closed'],people:['Active','Completed','Deferred'],targets:['Active','Completed','Deferred'],risks:['Open','Mitigating','Resolved'],meetings:['Scheduled','Actions pending','Closed']};
 const specifics={agenda:[['kind','Category',['CEO task','Meeting','Follow-up','Financial review','Sales review','Operations review','General task']],['priority','Priority',['High','Medium','Low']]],approvals:[['amount','Amount (SAR)','number']],finance:[['type','Type',['Revenue','Cost','Cash balance','Receivable']],['amount','Amount (SAR)','number']],collections:[['type','Direction',['Customer receivable','Supplier payable']],['company','Customer / supplier','text'],['amount','Invoice amount (SAR)','number'],['paid','Amount settled (SAR)','number']],sales:[['amount','Contract value (SAR)','number'],['mrr','Monthly recurring revenue (SAR)','number']],customers:[['contact','Contact person','text'],['phone','Phone','tel'],['email','Email','email']],operations:[],contracts:[['company','Customer / supplier','text'],['amount','Contract value (SAR)','number']],people:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],targets:[['metric','Measure','text'],['target','Target','number'],['actual','Actual','number']],risks:[['priority','Severity',['High','Medium','Low']]],meetings:[['time','Meeting time','time'],['location','Meeting location','text']]};
 const roleLabel=r=>r==='sales_employee'?'Sales Executive':r.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace('Ceo','CEO'), today=()=>{let x=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));return x.year+'-'+x.month+'-'+x.day}, addDays=(d,n)=>{let x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
@@ -91,12 +91,12 @@ function filtered(){
 }
 const option=(v,l,cur)=>'<option value="'+esc(v)+'"'+(String(v)===cur?' selected':'')+'>'+esc(l)+'</option>';
 function recordsView(){
- const all=selected().filter(x=>x.category===page), task=page==='agenda';
- const tabs=task?'<div class="tabs" role="group" aria-label="Task status">'+['',...statuses.agenda,'Overdue'].map(s=>'<button data-status-tab="'+s+'" class="'+(ui.status===s?'active':'')+'" aria-pressed="'+(ui.status===s)+'">'+(s||'All')+' <span>'+all.filter(x=>!s||(s==='Overdue'?isLate(x):x.status===s)).length+'</span></button>').join('')+'</div>':'';
+ const task=page==='agenda';
+ const all=selected().filter(x=>x.category===page&&(!task||x.payload?.kind==='Meeting'));
+ const tabs='';
  const people=[...new Set(all.map(x=>x.assigned_id).filter(Boolean))];
- return '<section class="panel">'+tabs+'<div class="toolbar"><label class="searchbox">'+icon('search')+'<input id="search" type="search" placeholder="Search '+(task?'tasks':'records')+'" aria-label="Search" value="'+esc(ui.q)+'"></label>'+
- (task?'<select id="fpriority" aria-label="Priority">'+option('','All priorities',ui.priority)+['High','Medium','Low'].map(p=>option(p,p,ui.priority)).join('')+'</select>'+(manager()?'<select id="fassignee" aria-label="Assignee">'+option('','Everyone',ui.assignee)+option('none','Unassigned',ui.assignee)+people.map(id=>option(id,name(id),ui.assignee)).join('')+'</select>':''):'<select id="filter" aria-label="Status">'+option('','All statuses',ui.status)+statuses[page].map(s=>option(s,s,ui.status)).join('')+'</select>')+
- (page==='customers'?'<button class="light" id="pdf">Export PDF</button>':'')+'<button class="light" id="csv">Export CSV</button></div><div id="recordtable">'+table(filtered())+'</div></section>'
+ return '<section class="panel">'+tabs+'<div class="toolbar"><label class="searchbox">'+icon('search')+'<input id="search" type="search" placeholder="Search '+(task?'daily meetings':'records')+'" aria-label="Search" value="'+esc(ui.q)+'"></label>'+
+ (task?'':'<select id="filter" aria-label="Status">'+option('','All statuses',ui.status)+statuses[page].map(s=>option(s,s,ui.status)).join('')+'</select>')+(page==='customers'?'<button class="light" id="pdf">Export PDF</button>':'')+'<button class="light" id="csv">Export CSV</button></div><div id="recordtable">'+table(filtered())+'</div></section>'
 }
 function myMeetingsView(){
  const rows=personalMeetings.length?'<div class="tablewrap"><table><thead><tr><th>Appointment</th><th>Date</th><th>Time</th><th>Location</th><th>Actions</th></tr></thead><tbody>'+personalMeetings.map(m=>'<tr><td>'+esc(m.title)+'<small>'+esc(m.notes||'')+'</small></td><td>'+esc(niceDate(m.meeting_date))+'</td><td>'+esc(m.meeting_time)+'</td><td>'+esc(m.location||'—')+'</td><td class="actions"><button class="link" data-meeting-edit="'+esc(m.id)+'">Edit</button><button class="link" data-meeting-delete="'+esc(m.id)+'">Delete</button></td></tr>').join('')+'</tbody></table></div>':empty('No personal appointments scheduled.');
@@ -363,7 +363,22 @@ $('recordForm').onsubmit=async e=>{
  e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),payload={};for(let [k,v] of Object.entries(f))if(k.startsWith('p_'))payload[k.slice(2)]=v;
  let r=edit.r,b=edit.progressOnly?{title:r.title,unit:r.unit,status:f.status,due:r.due,assigned_id:r.assigned_id,payload:{...r.payload,...payload},version:r.version}:{category:edit.category,title:f.title,unit:f.unit,status:f.status,due:f.due,assigned_id:f.assigned_id||null,payload,...(r?{version:r.version}:{})};
  $('save').disabled=true;
- try{await api('records'+(r?'/'+r.id:''),r?'PUT':'POST',b);$('editor').close();await reload();toast('Record saved')}catch(e){$('formError').textContent=e.message;$('save').disabled=false}
+ try{
+   const saved=await api('records'+(r?'/'+r.id:''),r?'PUT':'POST',b);
+   if(edit.category==='meetings'){
+    const linkedId=r?.payload?.agenda_task_id;
+    const taskPayload={kind:'Meeting',priority:'Medium',notes:['Time: '+(payload.time||r?.payload?.time||''),'Location: '+(payload.location||r?.payload?.location||''),payload.notes||r?.payload?.notes||''].filter(Boolean).join(' · '),meeting_record_id:r?.id||saved.id};
+    const taskBody={category:'agenda',title:b.title,unit:b.unit,status:'Open',due:b.due,assigned_id:b.assigned_id||null,payload:taskPayload};
+    if(linkedId){const linked=records.find(x=>x.id===linkedId);if(linked)await api('records/'+linkedId,'PUT',{...taskBody,version:linked.version});}
+    else{
+     const createdTask=await api('records','POST',taskBody);
+     const refreshed=await api('records');
+     const current=refreshed.find(x=>x.id===saved.id);
+     if(current)await api('records/'+saved.id,'PUT',{category:'meetings',title:b.title,unit:b.unit,status:b.status,due:b.due,assigned_id:b.assigned_id||null,payload:{...payload,agenda_task_id:createdTask.id},version:current.version});
+    }
+   }
+   $('editor').close();await reload();toast('Record saved')
+  }catch(e){$('formError').textContent=e.message;$('save').disabled=false}
 };
 $('delete').onclick=async()=>{if(!edit?.r||!confirm('Permanently delete this record?'))return;try{await api('records/'+edit.r.id,'DELETE',{});$('editor').close();await reload();toast('Record deleted')}catch(e){$('formError').textContent=e.message}};
 
