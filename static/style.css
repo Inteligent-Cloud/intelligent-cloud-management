@@ -618,3 +618,44 @@ html[dir="rtl"] select {
 @keyframes ce-sparkle{0%,100%{transform:scale(.9) rotate(0);opacity:.8}50%{transform:scale(1.2) rotate(18deg);opacity:1}}
 @keyframes ce-greeting-shine{0%,35%{left:-35%}75%,100%{left:125%}}
 @media(prefers-reduced-motion:reduce){.ce-greeting,.ce-greeting-spark,.ce-greeting i:after{animation:none!important}}
+
+
+/* Cloud Engineer report — refined executive layout */
+.ce-report-layout{grid-template-columns:218px minmax(0,1fr);gap:22px;max-width:1500px;margin:0 auto}
+.ce-report-nav{top:16px;padding:17px 13px;border-color:#dce8eb;border-radius:16px;background:linear-gradient(165deg,#fff 0%,#f6fbfb 100%);box-shadow:0 8px 24px #123b4b0b}
+.ce-nav-label{padding:7px 10px 13px;color:#137c78;font-size:10px;letter-spacing:1.25px}
+.ce-report-nav a{position:relative;display:flex;align-items:center;gap:9px;padding:11px 10px;border:1px solid transparent;border-radius:9px;color:#40566a;font-size:12px;line-height:1.55;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.ce-report-nav a:before{content:"";flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#e8f3f4;color:#147c7d;font-size:10px;font-weight:850;direction:ltr}
+.ce-report-nav a:nth-of-type(1):before{content:"01"}.ce-report-nav a:nth-of-type(2):before{content:"02"}.ce-report-nav a:nth-of-type(3):before{content:"03"}.ce-report-nav a:nth-of-type(4):before{content:"04"}.ce-report-nav a:nth-of-type(5):before{content:"05"}.ce-report-nav a:nth-of-type(6):before{content:"06"}
+.ce-report-nav a:hover,.ce-report-nav a:focus{border-color:#d4eae7;background:#eaf7f5;color:#086c68;transform:translateX(-2px)}
+.ce-report-main{padding:25px;border-color:#dce7eb;border-radius:19px;box-shadow:0 12px 34px #123b4b0c}
+.ce-greeting{display:flex;align-items:center;gap:14px;width:100%;min-height:88px;margin:0 0 23px;padding:15px 20px;border:0;border-radius:15px;background:radial-gradient(circle at 8% 0%,#ffffff25,transparent 30%),linear-gradient(105deg,#102b43 0%,#14566a 58%,#0b8b80 100%);color:#fff;box-shadow:0 10px 24px #123b4b24;animation:ce-greeting-in .65s cubic-bezier(.2,.8,.2,1) both}
+.ce-greeting-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #ffffff55;border-radius:13px;background:#ffffff18;color:#b8f2e7;font-size:15px;font-weight:900;letter-spacing:-1px}
+.ce-greeting-copy{display:grid;gap:3px;min-width:0}
+.ce-greeting-copy small{color:#a9e8dc;font-size:9px;font-weight:850;letter-spacing:1.6px}
+.ce-greeting-copy strong{color:#fff;font-size:clamp(17px,2vw,21px);font-weight:750;line-height:1.4}
+.ce-greeting-copy strong b{color:#ffe29a;font-weight:850}
+.ce-greeting-copy em{color:#d0e9e9;font-size:11px;font-style:normal}
+.ce-greeting-date{margin-inline-start:auto;padding:8px 11px;border:1px solid #ffffff45;border-radius:9px;background:#ffffff14;color:#f2fffc;font-size:12px;font-weight:750;white-space:nowrap;direction:ltr}
+.ce-greeting i{display:none}
+.ce-report-head{align-items:center;padding:0 2px 21px;border-bottom:1px solid #e8eef1}
+.ce-report-head .ce-eyebrow{color:#16817c;font-size:9px;letter-spacing:1.45px}
+.ce-report-head h2{margin:8px 0 6px;color:#17384b;font-size:clamp(21px,2.3vw,28px);letter-spacing:-.5px}
+.ce-report-head p{color:#728394;font-size:13px;line-height:1.7}
+.ce-report-head>div:last-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ce-report-head .subtle{padding:7px 10px;border:1px solid #e2ebef;border-radius:8px;background:#f7fafb;color:#64798a;font-size:11px;font-weight:700;direction:ltr}
+.ce-report-sections{gap:13px;padding-top:20px}
+.ce-report-section{padding:18px;border-color:#e4ecef;border-radius:13px;background:linear-gradient(135deg,#fff 0%,#f9fcfc 100%);transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.ce-report-section:hover{border-color:#c9e1df;box-shadow:0 6px 18px #174c4c0a;transform:translateY(-1px)}
+.ce-report-section-head{gap:11px;margin-bottom:13px}
+.ce-report-section-head span{width:33px;height:33px;border:1px solid #cde9e4;border-radius:9px;background:linear-gradient(145deg,#e9f8f4,#e7f0fb);color:#087b78}
+.ce-report-section-head h3{color:#234256;font-size:14px;font-weight:750}
+.ce-report-section textarea{min-height:112px;padding:13px 14px;border-color:#dce7eb;border-radius:10px;background:#fff;color:#233d50;font-size:13px;line-height:1.8;transition:border-color .18s ease,box-shadow .18s ease}
+.ce-report-section textarea::placeholder{color:#a0adb8}
+.ce-report-section textarea:focus{border-color:#27978e;outline:0;box-shadow:0 0 0 3px #27978e1a}
+.ce-report-actions{z-index:4;justify-content:flex-start;padding:12px 14px;border-color:#dce9e9;border-radius:12px;background:#ffffffed;box-shadow:0 7px 20px #183c4b10}
+.ce-report-actions .primary{background:linear-gradient(110deg,#176a78,#159681);box-shadow:0 4px 11px #167d7928}
+.ce-report-actions button{min-height:40px;border-radius:9px}
+@media(max-width:850px){.ce-report-layout{grid-template-columns:1fr}.ce-report-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ce-nav-label{grid-column:1/-1}.ce-report-nav a{min-width:0}.ce-report-head{flex-direction:column;align-items:flex-start}}
+@media(max-width:560px){.ce-report-main{padding:13px}.ce-greeting{min-height:78px;gap:10px;padding:12px;border-radius:12px}.ce-greeting-mark{flex-basis:40px;width:40px;height:40px}.ce-greeting-copy small{font-size:8px}.ce-greeting-copy em{font-size:10px}.ce-greeting-date{padding:6px 7px;font-size:10px}.ce-report-nav{grid-template-columns:1fr 1fr;padding:10px}.ce-report-nav a{padding:8px 6px;font-size:11px}.ce-report-section{padding:13px}.ce-report-section textarea{min-height:100px}.ce-report-actions{bottom:7px;gap:7px}.ce-report-actions button{flex:1;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.ce-report-section,.ce-report-nav a{transition:none!important}}
