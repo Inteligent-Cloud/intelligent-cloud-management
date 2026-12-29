@@ -127,6 +127,7 @@ function pageBody(){
 }
 function headingAction(){
  if(page==='finance'&&['accountant','ceo'].includes(me?.role))return '';
+ if(page==='agenda')return '';
  if(page==='my-meetings')return '<button class="primary" data-meeting-new>＋ New appointment</button>';if(!statuses[page]||page==='agenda'&&!manager())return '';
  return '<button class="primary" data-new="'+page+'">'+icon('plus')+(page==='agenda'?'Assign task':page==='approvals'?'Request approval':'New record')+'</button>'
 }
@@ -313,7 +314,7 @@ function render(){
 }
 function dayActions(){
  if(['sales_manager','cloud_manager'].includes(me?.role))return '';
- if(manager())return (ceo()?'<button class="light" id="routine">Load daily routine</button>':'')+'<button class="primary" data-new="agenda">'+icon('plus')+'Assign task</button>';
+ if(manager())return '';
  if(me?.role==='cloud_engineer')return '';
  return '<button class="primary" data-new="approvals">'+icon('approvals')+'Request approval</button>'
 }
