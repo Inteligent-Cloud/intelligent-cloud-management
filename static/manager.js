@@ -95,7 +95,7 @@ function managerDashboard(){
  '<div class="section">'+panel('Tasks overview',taskDonut(tasks)+'<div class="summary"><div><span>Total tasks</span><b>'+tasks.length+'</b></div><div><span>Awaiting review</span><b>'+review.length+'</b></div></div>',viewAll('agenda','','Manage tasks'))+'</div>'+
  panel('Department summaries',departmentSummary(r),'','section')+
  panel('Executive calendar',week,dateControls(),'section')+
- '<div class="twocol section"><div class="stack">'+panel('Today’s executive actions',list(due,'No actions scheduled for this day.'),viewAll('agenda'))+panel('Overdue commitments',list(late,'No overdue work recorded.'),viewAll('agenda','Overdue'))+'</div></div>'+
+ 
  panel('Employee performance',employeePerformance(r),'','section')+'</div>';
 }
 /* Department managers: team view without company financials. */
