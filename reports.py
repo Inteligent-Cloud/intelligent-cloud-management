@@ -9,7 +9,7 @@ FIELDS = {
  "sales_employee":"Customers contacted|Calls #|Meetings #|RFQs #|Quotes sent #|Quoted SAR|Direct cost SAR|Orders won SAR|Next client action|Follow-up date|Lost deal reasons",
  "sales_manager":"Open quotations SAR|Customer orders SAR|Supplier orders SAR|Purchase references|Supplier and terms|Delivery status|Licences activated #|Ready to invoice SAR|Delayed deliveries|Funding request SAR",
  "cloud_manager":"New prospects #|Assessments #|Active POCs #|Migration progress %|Active contracts #|Active MRR SAR|Monthly delivery cost SAR|SLA cases #|Within SLA #|Escalations",
- "cloud_engineer":"Customer and project|Service|Hours #|Progress %|Alerts #|Incidents #|Resolved #|Impact and root cause|Fix and verification|Backup result|Service status",
+ "cloud_engineer":"projects|technical_issues|resolved_issues|customer_services|assigned_technical_tasks|operations_support",
  "accountant":"الرصيد البنكي (ريال)|المبالغ المحصلة اليوم (ريال)|المبالغ المدفوعة اليوم (ريال)|مستحقات العملاء المتأخرة (ريال)|مستحقات الموردين (ريال)|المصروفات اليومية (ريال)|التسهيلات البنكية المستخدمة (ريال)|التسهيلات البنكية المتاحة (ريال)|إيرادات قسم الهاردوير (ريال)|تكاليف قسم الهاردوير (ريال)|إيرادات قسم الكلاود (ريال)|تكاليف قسم الكلاود (ريال)",
  "deputy":"Management decisions followed up|Department exceptions|Staff matters|Delayed commitments|Recommended decisions",
  "employee":"Work references","ceo":"Private executive notes"}
