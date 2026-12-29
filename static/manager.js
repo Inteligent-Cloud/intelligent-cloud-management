@@ -82,7 +82,7 @@ function exportSalesFollowupsCSV(rows){
 }
 function managerDashboard(){
  if(me?.role==='sales_manager')return salesManagerBoardView();
- const r=selected(), open=r.filter(isOpen), tasks=r.filter(x=>x.category==='agenda'), due=open.filter(x=>x.due===day), late=open.filter(x=>x.due&&x.due<day), approvals=r.filter(x=>x.category==='approvals'&&x.status==='Pending'), review=tasks.filter(x=>x.status==='Needs review');
+ const r=selected(), open=r.filter(isOpen), tasks=r.filter(x=>x.category==='agenda'), due=open.filter(x=>x.category!=='meetings'&&x.due===day), late=open.filter(x=>x.category!=='meetings'&&x.due&&x.due<day), approvals=r.filter(x=>x.category==='approvals'&&x.status==='Pending'), review=tasks.filter(x=>x.status==='Needs review');
  const moneyRows=type=>r.filter(x=>x.category==='finance'&&x.payload.type===type);
  const revenue=moneyRows('Revenue'),cost=moneyRows('Cost'),pipeline=r.filter(x=>x.category==='sales'&&isOpen(x)),won=r.filter(x=>x.category==='sales'&&x.status==='Won');
  const amount=xs=>xs.length?money(sumOf(xs)):'—';
