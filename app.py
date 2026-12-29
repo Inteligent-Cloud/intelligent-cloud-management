@@ -118,6 +118,12 @@ def init_db():
    columns={r['name'] for r in d.all('PRAGMA table_info(daily_sales_reports)')}
   for name,definition in (('purchase_orders','INTEGER NOT NULL DEFAULT 0'),('lost_deal_reasons',"TEXT NOT NULL DEFAULT ''")):
    if name not in columns:d.q(f'ALTER TABLE daily_sales_reports ADD COLUMN {name} {definition}')
+  if d.pg:
+   finance_columns={r['column_name'] for r in d.all("SELECT column_name FROM information_schema.columns WHERE table_name='khaled_finance_reports' AND table_schema=current_schema()")}
+  else:
+   finance_columns={r['name'] for r in d.all('PRAGMA table_info(khaled_finance_reports)')}
+  for name,definition in (('review_status',"TEXT NOT NULL DEFAULT 'Pending'"),('review_note',"TEXT NOT NULL DEFAULT ''"),('reviewed_at',"TEXT NOT NULL DEFAULT ''"),('reviewed_by',"TEXT NOT NULL DEFAULT ''")):
+   if name not in finance_columns:d.q(f'ALTER TABLE khaled_finance_reports ADD COLUMN {name} {definition}')
   if not d.one('SELECT id FROM users WHERE role=?',('ceo',)):
    pw=os.getenv('CEO_INITIAL_PASSWORD','')
    if not pw:raise RuntimeError('Set CEO_INITIAL_PASSWORD before the first launch.')
@@ -298,8 +304,8 @@ def handle(d,e):
   return response(200,{'ok':True,'revision':new_revision,'updated':stamp})
  if path=='/api/khaled-finance-reports' and method=='GET':
   if u['role'] not in {'accountant','ceo'}:raise Error(403,'Finance reports unavailable.')
-  rows=d.all('SELECT id,filename,created FROM khaled_finance_reports ORDER BY created DESC')
-  return response(200,[{'id':r['id'],'filename':r['filename'],'created':r['created']} for r in rows])
+  rows=d.all('SELECT id,filename,created,review_status,review_note,reviewed_at,reviewed_by FROM khaled_finance_reports ORDER BY created DESC')
+  return response(200,[{'id':r['id'],'filename':r['filename'],'created':r['created'],'review_status':r['review_status'],'review_note':r['review_note'],'reviewed_at':r['reviewed_at'],'reviewed_by':r['reviewed_by']} for r in rows])
  if path=='/api/khaled-finance-reports' and method=='POST':
   if u['role']!='accountant':raise Error(403,'Only the accountant can upload finance reports.')
   b=body(e,7_500_000);filename=b.get('filename');encoded=b.get('data')
@@ -314,6 +320,19 @@ def handle(d,e):
   d.q('INSERT INTO khaled_finance_reports(id,filename,pdf_data,created,created_by) VALUES(?,?,?,?,?)',(doc_id,filename,base64.b64encode(raw).decode('ascii'),stamp,u['id']))
   audit(d,u,'khaled_finance_report_upload',doc_id,filename)
   return response(201,{'ok':True,'id':doc_id,'filename':filename,'created':stamp})
+ if path.startswith('/api/khaled-finance-reports/') and path.endswith('/review') and method=='PUT':
+  if u['role']!='ceo':raise Error(403,'Only the CEO can review finance reports.')
+  doc_id=path.rsplit('/',2)[-2];b=body(e)
+  status=b.get('status')
+  if status not in {'Approved','Needs changes'}:raise Error(400,'Choose Approved or Needs changes.')
+  note=b.get('note','')
+  if not isinstance(note,str) or len(note)>2000:raise Error(400,'Review note must be 2000 characters or fewer.')
+  row=d.one('SELECT filename FROM khaled_finance_reports WHERE id=?',(doc_id,))
+  if not row:raise Error(404,'Finance report not found.')
+  stamp=iso()
+  d.q('UPDATE khaled_finance_reports SET review_status=?,review_note=?,reviewed_at=?,reviewed_by=? WHERE id=?',(status,note.strip(),stamp,u['id'],doc_id))
+  audit(d,u,'khaled_finance_report_review',doc_id,status+(': '+note.strip() if note.strip() else ''))
+  return response(200,{'ok':True,'review_status':status,'review_note':note.strip(),'reviewed_at':stamp,'reviewed_by':u['id']})
  if path.startswith('/api/khaled-finance-reports/') and method=='DELETE':
   if u['role']!='accountant':raise Error(403,'Only the accountant can delete finance reports.')
   doc_id=path.rsplit('/',1)[-1]
