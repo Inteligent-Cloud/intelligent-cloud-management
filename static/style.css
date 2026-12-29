@@ -559,3 +559,48 @@ html[dir="rtl"] select {
 .sales-employee-report>p.hint{padding:0 21px 18px;color:#607889}
 @media(max-width:720px){.se-hero{min-height:190px;padding:23px 21px}.se-hero-art{right:-115px;opacity:.55}.se-hero-copy{max-width:82%}.se-work-intro{align-items:flex-start;flex-direction:column}.se-work-intro>.primary{width:100%}.sales-employee-report #salesDailyForm{padding:15px}}
 @media(prefers-reduced-motion:reduce){.sales-employee-home,.se-hero-action,.sales-employee-report *{animation:none!important;transition:none!important}}
+
+
+/* Cloud Manager command center — isolated from other workspaces */
+#cloudManagerBoard{gap:18px;animation:cloud-enter .42s ease both}
+@keyframes cloud-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#cloudManagerBoard>.board-toolbar{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:150px;padding:27px 30px;border:0;border-radius:19px;color:#fff;background:linear-gradient(112deg,#10243e 0%,#174a70 55%,#087f83 100%);box-shadow:0 14px 32px #123b5826}
+#cloudManagerBoard>.board-toolbar>div:first-child{position:relative;z-index:2;max-width:690px}
+#cloudManagerBoard .cloud-board-eyebrow{display:block;margin-bottom:9px;color:#9fe7df;font-size:10px;font-weight:800;letter-spacing:1.7px}
+#cloudManagerBoard>.board-toolbar b{display:block;color:#fff;font-size:clamp(21px,2.4vw,29px);letter-spacing:-.65px}
+#cloudManagerBoard>.board-toolbar small{display:block;max-width:580px;margin-top:8px;color:#d8edf4;font-size:13px;line-height:1.6}
+#cloudManagerBoard .board-save-state{position:relative;z-index:3;padding:9px 13px;border:1px solid #ffffff42;border-radius:30px;background:#ffffff17;color:#f1fffd;font-size:12px;font-weight:750;white-space:nowrap;backdrop-filter:blur(8px)}
+#cloudManagerBoard .cloud-board-orbit{position:absolute;z-index:1;width:240px;height:240px;right:7%;top:50%;transform:translateY(-50%);border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 57px #ffffff06;pointer-events:none}
+#cloudManagerBoard .cloud-board-orbit:before,#cloudManagerBoard .cloud-board-orbit:after{content:"";position:absolute;inset:28px;border:1px solid #ffffff20;border-radius:50%}
+#cloudManagerBoard .cloud-board-orbit:after{inset:57px}
+#cloudManagerBoard .board-section{overflow:hidden;border:1px solid #e3eaf0;border-radius:15px;background:#fff;box-shadow:0 5px 18px #18344b09;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+#cloudManagerBoard .board-section:hover{transform:translateY(-2px);border-color:#cbdfe4;box-shadow:0 11px 25px #18344b12}
+#cloudManagerBoard .board-section>.panelhead{align-items:center;padding-bottom:13px;margin-bottom:15px;border-bottom:1px solid #edf1f5}
+#cloudManagerManagerBoard .board-section>.panelhead h2,#cloudManagerBoard .board-section>.panelhead h2{color:#203b52;font-size:15px;letter-spacing:-.15px}
+#cloudManagerBoard .board-section>.panelhead h2:before{content:"";display:inline-block;width:4px;height:17px;margin-inline-end:9px;vertical-align:-4px;border-radius:5px;background:linear-gradient(#2587b8,#20a88f)}
+#cloudManagerBoard .board-section>.panelhead .light.small{border:1px solid #d8e8ed;border-radius:8px;background:#f1f8f9;color:#176b78;font-weight:750;transition:background .18s ease,transform .18s ease}
+#cloudManagerBoard .board-section>.panelhead .light.small:hover{background:#e3f2f3;transform:translateY(-1px)}
+#cloudManagerBoard .board-kpis{gap:12px}
+#cloudManagerBoard .board-kpis>.metric{position:relative;overflow:hidden;min-width:0;padding:16px;border:1px solid #e6edf2;border-top:3px solid #3289b5;border-radius:12px;background:linear-gradient(145deg,#fff,#f7fafc);transition:transform .2s ease,box-shadow .2s ease}
+#cloudManagerBoard .board-kpis>.metric:nth-child(3n+2){border-top-color:#20a58f}
+#cloudManagerBoard .board-kpis>.metric:nth-child(3n){border-top-color:#7b83c6}
+#cloudManagerBoard .board-kpis>.metric:hover{transform:translateY(-3px);box-shadow:0 9px 20px #173b5012}
+#cloudManagerBoard .board-kpis>.metric>span{display:block;color:#5d7082;font-size:11px;font-weight:750;line-height:1.5}
+#cloudManagerBoard .board-kpis>.metric input{width:100%;min-width:0;margin-top:9px;padding:10px 11px;border:1px solid #dce6ec;border-radius:9px;background:#fff;color:#19374b;font:inherit;transition:border-color .18s ease,box-shadow .18s ease}
+#cloudManagerBoard .board-kpis>.metric input:focus,#cloudManagerBoard .board-table input:focus{outline:0;border-color:#2695a0;box-shadow:0 0 0 3px #2695a01c}
+#cloudManagerBoard .board-kpis>.metric strong{display:block;margin-top:9px;color:#176d78;font-size:22px;font-weight:780;overflow-wrap:anywhere}
+#cloudManagerBoard .board-kpis>.metric small{display:block;margin-top:7px;color:#7a8b99;font-size:11px}
+#cloudManagerBoard .tablewrap{border:1px solid #e9eff3;border-radius:10px;overflow:auto}
+#cloudManagerBoard .board-table{width:100%;border-collapse:separate;border-spacing:0}
+#cloudManagerBoard .board-table thead th{padding:11px 12px;border-bottom:1px solid #e1eaf0;background:#f1f7f9;color:#4d687a;font-size:11px;font-weight:800;white-space:nowrap}
+#cloudManagerBoard .board-table tbody td{padding:9px 10px;border-bottom:1px solid #edf1f4;background:#fff}
+#cloudManagerBoard .board-table tbody tr:last-child td{border-bottom:0}
+#cloudManagerBoard .board-table tbody tr:hover td{background:#f8fbfc}
+#cloudManagerBoard .board-table input{min-width:125px;padding:9px 10px;border:1px solid #e0e8ed;border-radius:8px;background:#fff;color:#29475a;font-size:12px;transition:border-color .18s ease,box-shadow .18s ease}
+#cloudManagerBoard .board-table .danger-text{color:#b42318;font-weight:700}
+#cloudManagerBoard .board-updated{padding:10px 13px;border:1px solid #e6eef1;border-radius:9px;background:#f3f8f9;color:#617b89;font-size:12px}
+#cloudManagerBoard[data-readonly="true"] .board-section{background:linear-gradient(145deg,#fff,#fbfdfe)}
+#cloudManagerBoard[data-readonly="true"] .board-table tbody td{color:#365469}
+@media(max-width:720px){#cloudManagerBoard>.board-toolbar{align-items:flex-start;flex-direction:column;padding:21px}#cloudManagerBoard .cloud-board-orbit{right:-120px;opacity:.55}#cloudManagerBoard>.board-toolbar>div:first-child{max-width:88%}#cloudManagerBoard .board-save-state{align-self:flex-start}#cloudManagerBoard .board-section{padding:14px}#cloudManagerBoard .board-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#cloudManagerBoard .board-table{min-width:650px}}
+@media(max-width:480px){#cloudManagerBoard .board-kpis{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#cloudManagerBoard,#cloudManagerBoard *{animation:none!important;transition:none!important}}
