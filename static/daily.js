@@ -8,6 +8,17 @@ const dailyArabic={
 const dailyLabel=k=>localStorage.getItem('ic-language')==='ar'?(dailyArabic[k]||k):k;
 function reportSpan(){return[day,day]}
 async function fetchReports(){const [a,b]=reportSpan();return api('reports?from='+a+'&to='+b)}
+function cloudEngineerReportView(){
+ const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
+ const editable=!r||['Draft','Returned'].includes(r.stage),ar=localStorage.getItem('ic-language')==='ar',keys=reports.team.find(x=>x.id===me.id)?.fields||reports.fields||[];
+ const groups=[['projects','المشاريع التي يعمل عليها','Projects in progress'],['technical_issues','المشكلات الفنية','Technical issues'],['resolved_issues','المشكلات التي تم حلها','Resolved issues'],['customer_services','حالة خدمات العملاء','Customer service status'],['assigned_technical_tasks','المهام الفنية المكلّف بها','Assigned technical tasks'],['operations_support','الدعم المطلوب من مدير العمليات','Support required from Operations Manager'],['Results','النتائج','Results'],['Unfinished work and reasons','الأعمال غير المكتملة وأسبابها','Unfinished work and reasons'],['Blockers','المعوقات','Blockers'],['Decision needed','القرار المطلوب','Decision needed'],['Next working day','خطة يوم العمل التالي','Next working day']];
+ const ids=['projects','technical_issues','resolved_issues','customer_services','assigned_technical_tasks','operations_support','Results','Unfinished work and reasons','Blockers','Decision needed','Next working day'];
+ const titles=ar?groups.map(x=>x[1]):groups.map(x=>x[2]);
+ const nav=groups.map((g,i)=>'<a href="#ce-report-'+i+'">'+(ar?g[1]:g[2])+'</a>').join('');
+ const sections=groups.map((g,i)=>{const k=g[0],v=r?.content?.[k]||'',locked=editable?'':' disabled';return '<section class="ce-report-section" id="ce-report-'+i+'"><div class="ce-report-section-head"><span>0'+(i+1)+'</span><h3>'+(ar?g[1]:g[2])+'</h3></div><textarea name="'+esc(k)+'" placeholder="'+(ar?'اكتب التحديث والتفاصيل هنا...':'Add your update and details here...')+'"'+locked+'>'+esc(v)+'</textarea></section>'}).join('');
+ const status=r?'<span class="pill">'+esc(ar?({Draft:'مسودة',Submitted:'تم الإرسال',Approved:'معتمد',Returned:'يحتاج تعديل'}[r.stage]||r.stage):r.stage)+'</span>':'';
+ return '<div class="ce-report-layout" dir="'+(ar?'rtl':'ltr')+'"><aside class="ce-report-nav"><span class="ce-nav-label">'+(ar?'أقسام التقرير':'REPORT SECTIONS')+'</span>'+nav+'</aside><section class="ce-report-main"><div class="ce-report-head"><div><span class="ce-eyebrow">INTELLIGENT CLOUD · DAILY OPERATIONS</span><h2>'+(ar?'التقرير الفني لمهندس الكلاود':'Cloud Engineering Daily Report')+'</h2><p>'+(ar?'تحديث موحد للمشاريع والخدمات والأعمال الفنية.':'A structured update covering projects, services and engineering delivery.')+'</p></div><div>'+status+' <span class="subtle">'+esc(day)+'</span></div></div>'+(r?.feedback?'<p class="notice">'+esc(r.feedback)+'</p>':'')+'<form id="cloudEngineerDailyForm"><div class="ce-report-sections">'+sections+'</div><p class="error" role="alert"></p>'+(editable?'<div class="ce-report-actions"><button class="light" type="submit" value="Draft">'+(ar?'حفظ كمسودة':'Save draft')+'</button><button class="primary" type="submit" value="Submitted">'+(ar?'إرسال التقرير للإدارة':'Submit report to management')+'</button></div>':'<p class="hint">'+(ar?'تم إرسال التقرير، ويمكنك الاطلاع عليه هنا.':'Your report has been submitted and is available for review.')+'</p>')+'</form></section></div>';
+}
 function salesEmployeeReportView(){
  const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
  const editable=!r||['Draft','Returned'].includes(r.stage);
@@ -25,6 +36,7 @@ function salesEmployeeReportView(){
 }
 function reportBoard(){
  if(me.role==='sales_employee')return salesEmployeeReportView();
+ if(me.role==='cloud_engineer')return cloudEngineerReportView();
  const ar=localStorage.getItem('ic-language')==='ar'||me.role==='accountant';
  const todayRows=reports.items.filter(r=>r.workday===day);
  const members=reports.team.filter(p=>p.role==='sales_employee'||(p.role==='cloud_engineer'&&/far(?:e)?id|فريد/i.test(p.name||'')));
@@ -67,3 +79,10 @@ document.addEventListener('change',e=>{if(e.target.id==='workday'&&e.target.valu
 
 // Keep the manager's open Daily Reports page synchronized with live accountant updates.
 setInterval(async()=>{if(page!=='daily'||document.hidden||!['ceo','deputy','sales_manager','cloud_manager'].includes(me?.role))return;try{const next=await fetchReports();if(JSON.stringify(next)!==JSON.stringify(reports)){reports=next;render()}}catch(e){}},10000);
+
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='cloudEngineerDailyForm')return;
+ e.preventDefault();const form=e.target,old=reports.items.find(x=>x.author===me.id&&x.workday===day),stage=e.submitter?.value||'Submitted',content=Object.fromEntries(new FormData(form));
+ try{await api('reports','POST',{author:me.id,workday:day,revision:old?.revision||0,stage,content});reports=await fetchReports();render();const ar=localStorage.getItem('ic-language')==='ar';toast(ar?(stage==='Draft'?'تم حفظ المسودة':'تم إرسال التقرير للإدارة'):(stage==='Draft'?'Draft saved':'Report submitted to management'));}
+ catch(err){form.querySelector('.error').textContent=err.message}
+});
