@@ -36,12 +36,12 @@ STATUSES={
  'meetings':['Scheduled','Actions pending','Closed']
 }
 FIELDS={
- 'agenda':{'kind','priority','notes'},'approvals':{'amount','notes'},
+ 'agenda':{'kind','priority','notes','meeting_record_id'},'approvals':{'amount','notes'},
  'finance':{'type','amount','notes'},'collections':{'company','type','amount','paid','notes'},
  'sales':{'amount','mrr','notes'},'customers':{'contact','phone','email','notes'},
  'operations':{'notes'},'contracts':{'company','amount','notes'},
  'people':{'metric','target','actual','notes'},'targets':{'metric','target','actual','notes'},
- 'risks':{'priority','notes'},'meetings':{'time','location','notes'}
+ 'risks':{'priority','notes'},'meetings':{'time','location','notes','agenda_task_id'}
 }
 DATABASE_URL=os.getenv('DATABASE_URL','sqlite:///data/intelligent-cloud.db')
 SECURE_COOKIE=os.getenv('COOKIE_SECURE','1')=='1'
