@@ -652,6 +652,23 @@ def handle(d,e):
   if b.get('password'):
    d.q('UPDATE users SET password=?,must_change=1 WHERE id=?',(password_hash(b['password']),rid))
   d.q('DELETE FROM sessions WHERE user_id=?',(rid,));audit(d,u,'user_manage',rid,'Account updated');return response(200,{'ok':True})
+ if path.startswith('/api/users/') and method=='DELETE':
+  if u['role']!='ceo':raise Error(403,'CEO only.')
+  rid=path.rsplit('/',1)[-1];other=d.one('SELECT * FROM users WHERE id=?',(rid,))
+  if not other or other['role']=='ceo' or rid==u['id']:raise Error(403,'Cannot remove this account.')
+  # Retain shared company records while detaching the departing employee.
+  d.q('UPDATE records SET owner_id=? WHERE owner_id=?',(u['id'],rid))
+  d.q('UPDATE records SET assigned_id=NULL WHERE assigned_id=?',(rid,))
+  # Remove employee-specific reports and personal appointments.
+  for table,col in [('daily_reports','author'),('daily_sales_reports','employee_id'),('sales_followups','employee_id')]:
+   d.q(f'DELETE FROM {table} WHERE {col}=?',(rid,))
+  d.q('DELETE FROM personal_meetings WHERE owner_id=?',(rid,))
+  # Preserve uploaded finance PDFs while removing their uploader reference.
+  d.q('UPDATE khaled_finance_reports SET created_by=? WHERE created_by=?',(u['id'],rid))
+  d.q('DELETE FROM sessions WHERE user_id=?',(rid,))
+  audit(d,u,'user_removed',rid,other['username']+' · '+other['name'])
+  d.q('DELETE FROM users WHERE id=?',(rid,))
+  return response(200,{'ok':True})
  if path=='/api/audit' and method=='GET':
   if u['role']!='ceo':raise Error(403,'CEO only.')
   return response(200,d.all('SELECT audit.*,users.name AS actor FROM audit LEFT JOIN users ON users.id=audit.actor_id ORDER BY created DESC LIMIT 500'))
