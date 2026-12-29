@@ -383,7 +383,7 @@ $('recordForm').onsubmit=async e=>{
    $('editor').close();await reload();toast('Record saved')
   }catch(e){$('formError').textContent=e.message;$('save').disabled=false}
 };
-$('delete').onclick=async()=>{if(!edit?.r||!confirm('Permanently delete this record?'))return;try{await api('records/'+edit.r.id,'DELETE',{});$('editor').close();await reload();toast('Record deleted')}catch(e){$('formError').textContent=e.message}};
+$('delete').onclick=async()=>{if(!edit?.r||!confirm('Permanently delete this record?'))return;try{await api('records/'+edit.r.id,'DELETE',{});if(edit.r.category==='meetings'&&edit.r.payload?.agenda_task_id)await api('records/'+edit.r.payload.agenda_task_id,'DELETE',{});$('editor').close();await reload();toast('Record deleted')}catch(e){$('formError').textContent=e.message}};
 
 let appointmentEdit=null;
 function openAppointment(m=null){
