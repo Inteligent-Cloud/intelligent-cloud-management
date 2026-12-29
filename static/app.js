@@ -84,6 +84,7 @@ function table(r){
 function filtered(){
  const q=ui.q.trim().toLowerCase();
  return selected().filter(x=>x.category===page
+  &&(page!=='agenda'||x.payload?.kind==='Meeting')
   &&(!ui.status||(ui.status==='Overdue'?isLate(x):x.status===ui.status))
   &&(!ui.priority||x.payload.priority===ui.priority)
   &&(!ui.assignee||(ui.assignee==='none'?!x.assigned_id:x.assigned_id===ui.assignee))
@@ -306,7 +307,7 @@ function render(){
  const scoped=!me.must_change&&['ceo','deputy','accountant'].includes(me.role)&&!['users','audit','password','deputy-board','finance'].includes(page);
  const pending=records.filter(r=>r.category==='approvals'&&r.status==='Pending').length, review=records.filter(r=>r.category==='agenda'&&r.status==='Needs review').length;
  const badge={approvals:manager()?pending:0,agenda:manager()?review:0};
- const sub=me.role==='cloud_engineer'?(page==='daily'?'Cloud engineering operations report':'Cloud engineering workspace'):me.role==='accountant'?(page==='finance'?'لوحة المالية المباشرة':'مساحة العمل اليومية'):page==='day'?(manager()?(ceo()?'Company-wide operational status':'Your department and team at a glance'):'The work assigned to you'):ceo()?'Company-wide management':manager()?'Your authorized department and team':'Your authorized work and department';
+ const sub=page==='agenda'?'Meetings and their follow-up actions':me.role==='cloud_engineer'?(page==='daily'?'Cloud engineering operations report':'Cloud engineering workspace'):me.role==='accountant'?(page==='finance'?'لوحة المالية المباشرة':'مساحة العمل اليومية'):page==='day'?(manager()?(ceo()?'Company-wide operational status':'Your department and team at a glance'):'The work assigned to you'):ceo()?'Company-wide management':manager()?'Your authorized department and team':'Your authorized work and department';
  $('root').innerHTML='<div class="shell '+(manager()?'manager':'employee')+'"><aside class="sidebar'+(menuOpen?' open':'')+'" id="sidebar"><div class="brand"><span class="logo">IC</span><div><b>Intelligent Cloud</b><small>'+(ceo()?'CEO Command Center':manager()?'Management workspace':'Employee workspace')+'</small></div></div><nav class="nav" aria-label="Main">'+navGroups().map(([g,ks])=>'<p>'+g+'</p>'+ks.map(k=>'<button data-page="'+k+'" class="'+(k===page?'active':'')+'"'+(k===page?' aria-current="page"':'')+'>'+icon(k)+'<span>'+esc(pageLabel(k))+'</span>'+(badge[k]?'<em>'+badge[k]+'</em>':'')+'</button>').join('')).join('')+'</nav><div class="account"><i class="avatar">'+esc(initials(me.name))+'</i><div><b>'+esc(me.name)+'</b><small>'+esc(roleLabel(me.role))+' · '+esc(me.unit)+'</small></div><button id="logout" title="Sign out" aria-label="Sign out">'+icon('logout')+'</button></div></aside><button id="backdrop" aria-label="Close menu"></button><main class="work"><header class="top"><button class="light mobile" id="menu" aria-label="Menu">'+icon('menu')+'</button><span class="crumb">'+(manager()?'Management':'My workspace')+' / <b>'+esc(pageLabel(page))+'</b></span><div class="controls"><button class="light" id="langToggle">العربية</button>'+(scoped?'<select id="scope" aria-label="Department">'+['All units',...UNITS].map(u=>'<option '+(scope===u?'selected':'')+'>'+esc(u)+'</option>').join('')+'</select>':'')+'<button class="light" id="refresh" '+(me.must_change?'disabled':'')+'>'+icon('refresh')+'<span>Refresh</span></button></div></header><div class="content"><div class="heading"><div><h1>'+esc(page==='day'?(manager()?'Good day, ':'Hello, ')+me.name:pageLabel(page))+'</h1><p>'+esc((page==='day'?niceDate(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · ':'')+sub)+'</p></div><div class="heroactions">'+(page==='day'&&!busy?dayActions():headingAction())+'</div></div><div id="body">'+pageBody()+'</div></div></main></div>';applyLanguage();
  bind()
 }
@@ -361,6 +362,7 @@ function openRecord(category,r=null){
 $('close').onclick=()=>$('editor').close();
 $('recordForm').onsubmit=async e=>{
  e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),payload={};for(let [k,v] of Object.entries(f))if(k.startsWith('p_'))payload[k.slice(2)]=v;
+ if(edit.category==='meetings'&&edit.r?.payload?.agenda_task_id)payload.agenda_task_id=edit.r.payload.agenda_task_id;
  let r=edit.r,b=edit.progressOnly?{title:r.title,unit:r.unit,status:f.status,due:r.due,assigned_id:r.assigned_id,payload:{...r.payload,...payload},version:r.version}:{category:edit.category,title:f.title,unit:f.unit,status:f.status,due:f.due,assigned_id:f.assigned_id||null,payload,...(r?{version:r.version}:{})};
  $('save').disabled=true;
  try{
