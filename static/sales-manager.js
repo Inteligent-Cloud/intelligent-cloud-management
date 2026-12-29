@@ -26,7 +26,7 @@ function salesManagerBoardView(){
  const target=Number(d.target)||0,achieved=Number(d.achieved)||0,rate=target?Math.min(100,Math.round(achieved/target*100)):0;
  const readOnly=me?.role==='ceo';
  return '<div id="salesManagerBoard" class="sales-board" data-readonly="'+readOnly+'">'+
- '<div class="board-toolbar"><div><b>Sales performance · Hardware & Software</b><small>Changes are saved automatically and shared with Abu Fahad.</small></div><div class="board-save-state" id="salesBoardSaveState" role="status">'+(readOnly?'Live management view':'Auto-save enabled')+'</div></div>'+
+ '<div class="board-toolbar"><div><small class="board-eyebrow">INTELLIGENT TECHNOLOGY CO · SALES WORKSPACE</small><b>Sales performance · Hardware & Software</b><small>Changes are saved automatically and shared with Abu Fahad.</small></div><div class="board-save-state" id="salesBoardSaveState" role="status">'+(readOnly?'Live management view':'Auto-save enabled')+'</div></div>'+
  '<section class="panel board-section"><div class="panelhead"><h2>Sales results</h2><label class="board-month">Reporting month '+(readOnly?'<b>'+esc(d.month||'—')+'</b>':boardCellInput(null,0,'month',d.month||today().slice(0,7),'month'))+'</label></div>'+
  '<div class="grid board-kpis">'+
  '<div class="metric"><span>Achieved sales (SAR)</span>'+(readOnly?'<strong>'+boardMoney(d.achieved)+'</strong>':boardCellInput(null,0,'achieved',d.achieved,'number','Actual sales'))+'<small>Target: '+boardMoney(d.target)+'</small></div>'+
