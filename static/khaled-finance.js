@@ -3,6 +3,7 @@ let khaledFinanceReports=[],khaledFinanceData=null,khaledFinanceRevision=0,khale
 const emptyKhaledFinance=()=>({bank_arabic:'',bank_alahli:'',bank_sifi:'',facilities_used:'',facilities_remaining:'',expected_collections_7d:'',required_payments_7d:'',net_liquidity_30d:'',overdue_1_30:'',overdue_31_60:'',overdue_61_plus:'',hardware_software_profitability:'',cloud_profitability:'',cloud_remaining_capital:''});
 const kfAr=()=>localStorage.getItem('ic-language')==='ar';
 const kfText=(en,ar)=>kfAr()?ar:en;
+const kfReviewStatus=s=>s==='Approved'?kfText('Approved','معتمد'):s==='Needs changes'?kfText('Needs changes','مطلوب تعديل'):kfText('Pending review','بانتظار الاعتماد');
 async function fetchKhaledFinanceBoard(){
  if(!['accountant','ceo'].includes(me?.role))return false;
  const r=await api('khaled-finance-board');
@@ -44,7 +45,7 @@ function khaledFinanceBoardView(){
  khaledFinanceSection(kfText('Daily','يومي'),daily,'daily')+khaledFinanceSection(kfText('Weekly','أسبوعي'),weekly,'weekly')+
  '<section class="panel board-section kf-reports"><div class="panelhead"><h2>'+kfText('Financial reports','التقارير المالية')+'</h2></div>'+
  (readOnly?'':'<div class="metric deputy-field"><label for="kfPdfUpload">'+kfText('Attach reports (PDF only)','إرفاق تقارير (PDF فقط)')+'</label><input id="kfPdfUpload" type="file" accept="application/pdf,.pdf"><button type="button" class="primary" id="kfUploadReport">'+kfText('Upload report','رفع التقرير')+'</button><small>'+kfText('PDF files up to 5 MB.','ملفات PDF بحد أقصى 5 ميجابايت.')+'</small></div>')+
- '<div id="kfReportsList">'+(khaledFinanceReports.length?khaledFinanceReports.map(r=>'<div class="metric deputy-field kf-report-row"><div class="kf-report-info"><strong class="kf-report-filename">'+esc(r.filename||kfText('Unnamed report','تقرير بدون اسم'))+'</strong><small>'+esc(new Date(r.created).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}))+'</small></div><div class="kf-report-actions"><button type="button" class="light" data-kf-report="'+esc(r.id)+'">'+kfText('View PDF','عرض PDF')+'</button>'+(readOnly?'':'<button type="button" class="light" data-kf-delete-report="'+esc(r.id)+'">'+kfText('Delete','إزالة')+'</button>')+'</div></div>').join(''):'<p>'+kfText('No financial reports uploaded yet.','لا توجد تقارير مالية مرفوعة حتى الآن.')+'</p>')+'</div></section>'+
+ '<div id="kfReportsList">'+(khaledFinanceReports.length?khaledFinanceReports.map(r=>'<div class="metric deputy-field kf-report-row"><div class="kf-report-info"><strong class="kf-report-filename">'+esc(r.filename||kfText('Unnamed report','تقرير بدون اسم'))+'</strong><small>'+esc(new Date(r.created).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}))+' · <b>'+kfReviewStatus(r.review_status)+'</b></small>'+(r.review_note?'<small class="kf-review-note-preview">'+kfText('Manager note available','توجد ملاحظة من المدير')+'</small>':'')+'</div><div class="kf-report-actions"><button type="button" class="light" data-kf-report="'+esc(r.id)+'">'+kfText('View PDF','عرض PDF')+'</button>'+(readOnly?'<button type="button" class="primary" data-kf-approve="'+esc(r.id)+'" '+(r.review_status==='Approved'?'disabled':'')+'>'+kfText('Approve report','اعتماد التقرير')+'</button><button type="button" class="light" data-kf-note="'+esc(r.id)+'">'+kfText('Add note','إضافة ملاحظة')+'</button>':(r.review_note?'<button type="button" class="light" data-kf-view-note="'+esc(r.id)+'">'+kfText('View note','عرض الملاحظة')+'</button>':'')+'<button type="button" class="light" data-kf-delete-report="'+esc(r.id)+'">'+kfText('Delete','إزالة')+'</button>')+'</div></div>').join(''):'<p>'+kfText('No financial reports uploaded yet.','لا توجد تقارير مالية مرفوعة حتى الآن.')+'</p>')+'</div></section>'+
 
  '<p class="board-updated">'+kfText('Last update:','آخر تحديث:')+' '+esc(khaledFinanceUpdated?new Date(khaledFinanceUpdated).toLocaleString(ar?'ar-SA':'en-GB',{timeZone:'Asia/Riyadh'}):kfText('No saved updates yet','لا توجد تحديثات محفوظة بعد'))+'</p></div>';
 }
@@ -83,6 +84,18 @@ function bindKhaledFinanceBoard(){
    await api('khaled-finance-reports','POST',{filename:file.name,data});khaledFinanceReports=await api('khaled-finance-reports');render();toast(kfText('Financial report uploaded.','تم رفع التقرير المالي بنجاح.'));
   }catch(e){fail(e)}finally{upload.disabled=false}
  });
+ root.querySelectorAll('[data-kf-approve]').forEach(btn=>btn.addEventListener('click',async()=>{
+  btn.disabled=true;
+  try{await api('khaled-finance-reports/'+encodeURIComponent(btn.dataset.kfApprove)+'/review','PUT',{status:'Approved'});khaledFinanceReports=await api('khaled-finance-reports');render();toast(kfText('Report approved.','تم اعتماد التقرير.'))}catch(e){btn.disabled=false;fail(e)}
+ }));
+ root.querySelectorAll('[data-kf-note]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const note=prompt(kfText('Enter a note for Khaled:','اكتب ملاحظتك لخالد:'));if(note===null)return;if(!note.trim())return toast(kfText('Please enter a note.','اكتب الملاحظة أولاً.'),'error');
+  btn.disabled=true;
+  try{await api('khaled-finance-reports/'+encodeURIComponent(btn.dataset.kfNote)+'/review','PUT',{status:'Needs changes',note:note.trim()});khaledFinanceReports=await api('khaled-finance-reports');render();toast(kfText('Note sent to Khaled.','تم إرسال الملاحظة لخالد.'))}catch(e){btn.disabled=false;fail(e)}
+ }));
+ root.querySelectorAll('[data-kf-view-note]').forEach(btn=>btn.addEventListener('click',()=>{
+  const report=khaledFinanceReports.find(r=>r.id===btn.dataset.kfViewNote);if(report?.review_note)alert(report.review_note);
+ }));
  root.querySelectorAll('[data-kf-delete-report]').forEach(btn=>btn.addEventListener('click',async()=>{
   const report=khaledFinanceReports.find(r=>r.id===btn.dataset.kfDeleteReport);
   if(!report)return;
