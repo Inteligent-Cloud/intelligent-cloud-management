@@ -513,3 +513,49 @@ html[dir="rtl"] select {
 #khaledFinanceBoard [hidden]{display:none!important}
 @media(max-width:720px){#khaledFinanceBoard>.board-toolbar{align-items:flex-start;flex-direction:column;padding:19px}#khaledFinanceBoard .kf-report-row,#khaledFinanceBoard .kf-reports>.metric{align-items:flex-start;flex-direction:column}#khaledFinanceBoard .kf-report-actions{width:100%}}
 @media(prefers-reduced-motion:reduce){#khaledFinanceBoard,#khaledFinanceBoard *{animation:none!important;transition:none!important}}
+
+
+/* Sales employee workspace — daily work and manager-ready reporting */
+.sales-employee-home{display:grid;gap:18px;animation:se-enter .42s ease both}
+@keyframes se-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.se-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:206px;padding:30px 34px;border-radius:19px;color:#fff;background:linear-gradient(112deg,#102b43 0%,#15566a 56%,#168477 100%);box-shadow:0 13px 30px #124e5c24}
+.se-hero-copy{position:relative;z-index:2;max-width:650px}
+.se-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#bcebe4;font-size:10px;font-weight:800;letter-spacing:1.6px}
+.se-eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#6ce0c8;box-shadow:0 0 0 4px #6ce0c822}
+.se-hero h2{margin:12px 0 6px;color:#fff;font-size:clamp(25px,3vw,35px);letter-spacing:-.7px}
+.se-hero p{max-width:560px;margin:0 0 18px;color:#d7f0ed;font-size:14px;line-height:1.7}
+.se-hero-action{display:inline-flex;align-items:center;gap:12px;padding:10px 15px;border:1px solid #ffffff48;border-radius:9px;background:#ffffff18;color:#fff;font-weight:700;transition:background .18s ease,transform .18s ease}
+.se-hero-action:hover{background:#ffffff2c;transform:translateY(-2px)}
+.se-hero-art{position:absolute;z-index:1;width:240px;height:240px;right:7%;top:50%;transform:translateY(-50%);border:1px solid #ffffff25;border-radius:50%;box-shadow:0 0 0 27px #ffffff09,0 0 0 55px #ffffff06}
+.se-hero-art:before,.se-hero-art:after{content:"";position:absolute;inset:27px;border:1px solid #ffffff20;border-radius:50%}
+.se-hero-art:after{inset:55px}
+.se-hero-art i,.se-hero-art b,.se-hero-art span{position:absolute;display:block;border-radius:50%}
+.se-hero-art i{width:70px;height:70px;right:25px;top:25px;background:linear-gradient(135deg,#62dfc6,#4d9ee8);box-shadow:0 10px 28px #07152c55}
+.se-hero-art b{width:28px;height:28px;left:32px;bottom:38px;background:linear-gradient(135deg,#f5d27d,#ef9865)}
+.se-hero-art span{width:12px;height:12px;left:50%;top:15px;background:#fff;opacity:.85}
+.se-work-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 21px;border:1px solid #e4ebf1;border-radius:14px;background:linear-gradient(110deg,#fff,#f5faf9);box-shadow:0 5px 17px #172b4d08}
+.se-work-intro>div{min-width:0}
+.se-section-kicker{color:#168477;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.se-work-intro h3{margin:5px 0;color:#18344b;font-size:17px}
+.se-work-intro p{margin:0;color:#6b7d8e;font-size:13px;line-height:1.6}
+.se-work-intro>.primary{flex:none;background:linear-gradient(120deg,#176a78,#159681);box-shadow:0 4px 10px #167d7924}
+.sales-employee-report{overflow:hidden;border:1px solid #dfe9ed;border-radius:16px;background:#fff;box-shadow:0 7px 22px #16324a0b}
+.sales-employee-report>.panelhead{align-items:center;padding:19px 21px;margin:0;border-bottom:1px solid #eaf0f2;background:linear-gradient(100deg,#f5faf9,#fff)}
+.sales-employee-report>.panelhead h2{font-size:18px;color:#183b4d}
+.sales-employee-report>.panelhead .pill{background:#e5f5ef;color:#13745b;border:1px solid #c8e9dc}
+.sales-employee-report>.panelhead .subtle{font-weight:650}
+.sales-employee-report #salesDailyForm{padding:20px 21px}
+.sales-employee-report .fields{gap:15px}
+.sales-employee-report .field{gap:8px;color:#3e596b;font-size:12px;font-weight:700}
+.sales-employee-report .field input,.sales-employee-report .field textarea{border:1px solid #dce7eb;border-radius:9px;background:#fbfdfe;padding:11px 12px;color:#18344b;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.sales-employee-report .field textarea{min-height:92px;line-height:1.55}
+.sales-employee-report .field input:focus,.sales-employee-report .field textarea:focus{outline:0;border-color:#269a91;background:#fff;box-shadow:0 0 0 3px #269a911c}
+.sales-employee-report .modalfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:17px;margin-top:17px;border-top:1px solid #edf1f3}
+.sales-employee-report .modalfoot button{min-height:40px;border-radius:9px}
+.sales-employee-report .modalfoot .primary{background:linear-gradient(120deg,#176a78,#159681);box-shadow:0 4px 10px #167d7924}
+.sales-employee-report .modalfoot .light{background:#f4f8fa;border-color:#dce7eb;color:#36556a}
+.sales-employee-report .modalfoot .danger{margin-inline-start:auto}
+.sales-employee-report>.fields{padding:20px 21px}
+.sales-employee-report>p.hint{padding:0 21px 18px;color:#607889}
+@media(max-width:720px){.se-hero{min-height:190px;padding:23px 21px}.se-hero-art{right:-115px;opacity:.55}.se-hero-copy{max-width:82%}.se-work-intro{align-items:flex-start;flex-direction:column}.se-work-intro>.primary{width:100%}.sales-employee-report #salesDailyForm{padding:15px}}
+@media(prefers-reduced-motion:reduce){.sales-employee-home,.se-hero-action,.sales-employee-report *{animation:none!important;transition:none!important}}
