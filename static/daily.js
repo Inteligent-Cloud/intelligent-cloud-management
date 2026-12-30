@@ -39,16 +39,22 @@ function reportBoard(){
  if(me.role==='sales_employee')return salesEmployeeReportView();
  if(me.role==='cloud_engineer')return cloudEngineerReportView();
  const ar=localStorage.getItem('ic-language')==='ar'||me.role==='accountant';
- const todayRows=reports.items.filter(r=>r.workday===day);
  const members=reports.team.filter(p=>p.role==='sales_employee'||(p.role==='cloud_engineer'&&/far(?:e)?id|فريد/i.test(p.name||'')));
+ const todayRows=reports.items.filter(r=>r.workday===day&&members.some(p=>p.id===r.author)&&r.stage!=='Draft');
  const cards=members.map(p=>{
   const r=todayRows.find(x=>x.author===p.id);
   const status=r?.stage||(day>today()?'Upcoming':'Not submitted');
-  const shown=ar?({Draft:'مسودة',Submitted:'مرسل للمدير',Approved:'معتمد',Returned:'يحتاج تعديل',Upcoming:'قادم','Not submitted':'لم يُرسل'}[status]||status):status;
-  const action=(r||day<=today())?'<button class="light" data-report="'+esc(p.id)+'" data-date="'+day+'">'+(r?(ar?'فتح التقرير':'Open report'):ar?'بدء التقرير':'Start report')+'</button>':'';
+  const shown=ar?({Submitted:'تم إرسال التقرير',Approved:'معتمد',Returned:'يحتاج تعديل',Upcoming:'قادم','Not submitted':'في انتظار إرسال التقرير'}[status]||status):status;
+  const action=r?'<button class="light" data-report="'+esc(p.id)+'" data-date="'+day+'">'+(ar?'عرض التقرير':'View report')+'</button>':'';
   return '<div class="row" dir="'+(ar?'rtl':'ltr')+'"><div class="grow"><strong>'+esc(p.name)+'</strong></div>'+pill(shown)+action+'</div>';
  }).join('');
- return '<section class="panel"><div class="panelhead"><h2>'+dailyLabel('Daily submissions')+'</h2><div class="datecontrols"><input type="date" id="workday" aria-label="'+dailyLabel('Report date')+'" value="'+day+'"><button class="light" id="nowday">'+dailyLabel('Today')+'</button></div></div>'+(cards||'<p class="subtle">'+(ar?'لا توجد تقارير يومية للموظفين المحددين.':'No daily reports for the selected employees.')+'</p>')+'</section>';
+ const history=reports.items.filter(r=>members.some(p=>p.id===r.author)&&r.stage!=='Draft').sort((a,b)=>b.workday.localeCompare(a.workday)).map(r=>{
+  const p=members.find(x=>x.id===r.author);
+  const status=ar?({Submitted:'مرسل',Approved:'معتمد',Returned:'يحتاج تعديل'}[r.stage]||r.stage):r.stage;
+  return '<div class="row" dir="'+(ar?'rtl':'ltr')+'"><div class="grow"><strong>'+esc(p?.name||'')+'</strong><div class="subtle">'+esc(r.workday)+'</div></div>'+pill(status)+'<button class="light" data-report="'+esc(r.author)+'" data-date="'+esc(r.workday)+'">'+(ar?'عرض التقرير':'View report')+'</button></div>';
+ }).join('');
+ const historyPanel='<section class="panel" style="margin-top:16px"><div class="panelhead"><h2>'+(ar?'سجل التقارير':'Report history')+'</h2><span class="subtle">'+(ar?history.length+' تقرير':' '+history.length+' reports')+'</span></div>'+(history||'<p class="subtle">'+(ar?'لا توجد تقارير مرسلة حتى الآن.':'No submitted reports yet.')+'</p>')+'</section>';
+ return '<section class="panel"><div class="panelhead"><h2>'+dailyLabel('Daily submissions')+'</h2><div class="datecontrols"><input type="date" id="workday" aria-label="'+dailyLabel('Report date')+'" value="'+day+'"><button class="light" id="nowday">'+dailyLabel('Today')+'</button></div></div>'+(cards||'<p class="subtle">'+(ar?'لا توجد حسابات تقارير للموظفين المحددين.':'No report accounts found.')+'</p>')+'</section>'+historyPanel;
 }
 function openDaily(id,date){
  const p=reports.team.find(x=>x.id===id),r=reports.items.find(x=>x.author===id&&x.workday===date);if(!p)return;
