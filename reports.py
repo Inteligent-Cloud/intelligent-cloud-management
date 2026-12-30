@@ -47,10 +47,10 @@ def handle_report(d,u,e,body,Error,audit,iso):
   return 200,dict(team=team,items=items,fields=fields(u["role"])),[]
  if e["REQUEST_METHOD"]=="DELETE":
   b=body(e);target=b.get("author",u["id"]);day=date(b.get("workday"))
-  if u["role"]!="sales_employee" or target!=u["id"]:fail(403,"Only Sales Employees can delete their own reports.")
+  if u["role"] not in ("sales_employee","cloud_engineer") or target!=u["id"]:fail(403,"You can only delete your own reports.")
   old=d.one("SELECT * FROM daily_reports WHERE author=? AND workday=?",(target,day))
   if not old:fail(404,"Report not found.")
-  if old["stage"]=="Approved":fail(403,"Approved reports cannot be deleted.")
+  if old["stage"]=="Approved" and u["role"]!="cloud_engineer":fail(403,"Approved reports cannot be deleted.")
   if b.get("revision")!=old["revision"]:fail(409,"Report changed. Reload before deleting.")
   cur=d.q("DELETE FROM daily_reports WHERE author=? AND workday=? AND revision=?",(target,day,old["revision"]))
   if cur.rowcount!=1:fail(409,"Report changed. Reload before deleting.")
