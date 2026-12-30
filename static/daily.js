@@ -6,7 +6,7 @@ const dailyArabic={
  'Daily submissions':'التقارير اليومية','Report history':'سجل التقارير','Report date':'تاريخ التقرير','Today':'اليوم','Open':'فتح','Save draft':'حفظ كمسودة','Submit daily report':'إرسال التقرير اليومي','No report has been submitted for this date.':'لم يتم إرسال تقرير لهذا التاريخ.','Close':'إغلاق','New':'جديد','Submitted':'مرسل','Draft':'مسودة','Approved':'معتمد','Returned':'مُعاد للتعديل','Upcoming':'قادم','Not submitted':'لم يتم الإرسال','Return for changes':'إرجاع للتعديل','Approve':'اعتماد التقرير','Review comment':'ملاحظات المراجعة','Daily':'يومي','Weekly':'أسبوعي','Monthly':'شهري','Riyadh':'الرياض','Reviewer':'المراجع','CEO only':'المدير التنفيذي فقط','Private':'خاص','Write note':'إضافة ملاحظة','Start report':'بدء التقرير'
 };
 const dailyLabel=k=>localStorage.getItem('ic-language')==='ar'?(dailyArabic[k]||k):k;
-function reportSpan(){if(me?.role!=='cloud_engineer')return[day,day];const end=new Date(day+'T00:00:00');const start=new Date(end);start.setDate(start.getDate()-31);return[start.toISOString().slice(0,10),day]}
+function reportSpan(){if(me?.role!=='cloud_engineer')return[day,day];const start=new Date(day+'T00:00:00Z');start.setUTCDate(start.getUTCDate()-31);return[start.toISOString().slice(0,10),day]}
 async function fetchReports(){const [a,b]=reportSpan();return api('reports?from='+a+'&to='+b)}
 function cloudEngineerReportView(){
  const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
