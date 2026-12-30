@@ -6,7 +6,7 @@ const dailyArabic={
  'Daily submissions':'التقارير اليومية','Report history':'سجل التقارير','Report date':'تاريخ التقرير','Today':'اليوم','Open':'فتح','Save draft':'حفظ كمسودة','Submit daily report':'إرسال التقرير اليومي','No report has been submitted for this date.':'لم يتم إرسال تقرير لهذا التاريخ.','Close':'إغلاق','New':'جديد','Submitted':'مرسل','Draft':'مسودة','Approved':'معتمد','Returned':'مُعاد للتعديل','Upcoming':'قادم','Not submitted':'لم يتم الإرسال','Return for changes':'إرجاع للتعديل','Approve':'اعتماد التقرير','Review comment':'ملاحظات المراجعة','Daily':'يومي','Weekly':'أسبوعي','Monthly':'شهري','Riyadh':'الرياض','Reviewer':'المراجع','CEO only':'المدير التنفيذي فقط','Private':'خاص','Write note':'إضافة ملاحظة','Start report':'بدء التقرير'
 };
 const dailyLabel=k=>localStorage.getItem('ic-language')==='ar'?(dailyArabic[k]||k):k;
-function reportSpan(){if(me?.role!=='cloud_engineer')return[day,day];const start=new Date(day+'T00:00:00Z');start.setUTCDate(start.getUTCDate()-31);return[start.toISOString().slice(0,10),day]}
+function reportSpan(){if(!['cloud_engineer','sales_employee'].includes(me?.role))return[day,day];const start=new Date(day+'T00:00:00Z');start.setUTCDate(start.getUTCDate()-31);return[start.toISOString().slice(0,10),day]}
 async function fetchReports(){const [a,b]=reportSpan();return api('reports?from='+a+'&to='+b)}
 function cloudEngineerReportView(){
  const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
@@ -22,18 +22,18 @@ function cloudEngineerReportView(){
 }
 function salesEmployeeReportView(){
  const r=reports.items.find(x=>x.author===me.id&&x.workday===day);
- const editable=!r||['Draft','Returned'].includes(r.stage);
- const ar=localStorage.getItem('ic-language')==='ar';
+ const editable=!r||['Draft','Returned'].includes(r.stage),ar=localStorage.getItem('ic-language')==='ar';
  const keys=reports.team.find(x=>x.id===me.id)?.fields||reports.fields||[];
- const lock=editable?'':' disabled';
+ const history=reports.items.filter(x=>x.author===me.id).sort((a,b)=>b.workday.localeCompare(a.workday));
  const inputs=keys.map(k=>{
-  const numeric=/( #|%|SAR| \\(ريال\\))$/.test(k),v=r?.content?.[k]||'';
-  const control=numeric?'<input type="number" min="0" step="0.01" name="'+esc(k)+'" value="'+esc(v)+'" inputmode="decimal"'+lock+'>':k==='Follow-up date'?'<input type="date" name="'+esc(k)+'" value="'+esc(v)+'"'+lock+'>':'<textarea dir="auto" name="'+esc(k)+'"'+lock+'>'+esc(v)+'</textarea>';
+  const numeric=/( #|%|SAR| \\(ريال\\))$/.test(k),v=editable?(r?.content?.[k]||''):'';
+  const control=numeric?'<input type="number" min="0" step="0.01" name="'+esc(k)+'" value="'+esc(v)+'" inputmode="decimal"'+(editable?'':' disabled')+'>':k==='Follow-up date'?'<input type="date" name="'+esc(k)+'" value="'+esc(v)+'"'+(editable?'':' disabled')+'>':'<textarea dir="auto" name="'+esc(k)+'"'+(editable?'':' disabled')+'>'+esc(v)+'</textarea>';
   return '<label class="field '+(numeric?'':'wide')+'" dir="'+(ar?'rtl':'auto')+'">'+esc(dailyLabel(k))+control+'</label>';
  }).join('');
  const status=r?'<span class="pill">'+esc(ar?({Draft:'مسودة',Submitted:'تم الإرسال',Approved:'معتمد',Returned:'يحتاج تعديل'}[r.stage]||r.stage):r.stage)+'</span>':'';
-  const deleteButton=r&&r.stage!=='Approved'?'<div class="modalfoot"><button class="danger" type="button" data-delete-report>'+(ar?'حذف التقرير':'Delete report')+'</button></div>':'';
-  return '<section class="panel sales-employee-report"><div class="panelhead"><h2>'+(ar?'التقرير اليومي':'Daily report')+'</h2><div>'+status+' <span class="subtle">'+esc(day)+'</span></div></div>'+(r?.feedback?'<p class="notice" dir="auto">'+esc(r.feedback)+'</p>':'')+(editable?'<form id="salesDailyForm"><div class="fields">'+inputs+'</div><p class="error" role="alert"></p><div class="modalfoot"><button class="light" type="submit" value="Draft">'+dailyLabel('Save draft')+'</button><button class="primary" type="submit" value="Submitted">'+dailyLabel('Submit daily report')+'</button>'+(r?'<button class="danger" type="button" data-delete-report>'+(ar?'حذف التقرير':'Delete report')+'</button>':'')+'</div></form>':'<div class="fields">'+inputs+'</div><p class="hint">'+(ar?'تم إرسال التقرير. يمكنك الاطلاع على البيانات هنا.':'Your report has been submitted. You can review it here.')+'</p>'+deleteButton)+'</section>';
+ const historyRows=history.map(x=>'<div class="row" dir="'+(ar?'rtl':'ltr')+'"><div class="grow"><strong>'+esc(me.name||'')+'</strong><div class="subtle">'+esc(x.workday)+'</div></div><span class="pill">'+esc(ar?({Draft:'مسودة',Submitted:'مرسل',Approved:'معتمد',Returned:'يحتاج تعديل'}[x.stage]||x.stage):x.stage)+'</span><button class="light" type="button" data-report="'+esc(me.id)+'" data-date="'+esc(x.workday)+'">'+(ar?'عرض التقرير':'View report')+'</button>'+(x.stage!=='Approved'?'<button class="danger" type="button" data-delete-report data-date="'+esc(x.workday)+'">'+(ar?'حذف التقرير':'Delete report')+'</button>':'')+'</div>').join('');
+ const historyPanel='<section class="panel sales-employee-history" style="margin-top:16px"><div class="panelhead"><h2>'+(ar?'سجل التقارير':'Report history')+'</h2><span class="subtle">'+history.length+' '+(ar?'تقرير':'reports')+'</span></div>'+(historyRows||'<p class="subtle">'+(ar?'لا توجد تقارير سابقة.':'No previous reports.')+'</p>')+'</section>';
+ return '<section class="panel sales-employee-report"><div class="panelhead"><h2>'+(ar?'التقرير اليومي':'Daily report')+'</h2><div>'+status+' <span class="subtle">'+esc(day)+'</span></div></div>'+(r?.feedback?'<p class="notice" dir="auto">'+esc(r.feedback)+'</p>':'')+'<form id="salesDailyForm"><div class="fields">'+inputs+'</div><p class="error" role="alert"></p>'+(editable?'<div class="modalfoot"><button class="light" type="submit" value="Draft">'+dailyLabel('Save draft')+'</button><button class="primary" type="submit" value="Submitted">'+dailyLabel('Submit daily report')+'</button>'+(r?'<button class="danger" type="button" data-delete-report>' +(ar?'حذف التقرير':'Delete report')+'</button>':'')+'</div>':'<p class="hint">'+(ar?'تم إرسال تقرير اليوم. النموذج فارغ، ويمكنك مراجعة التقرير من سجل التقارير بالأسفل.':'Today’s report has been submitted. The form is clear; review it from the history below.')+'</p>')+'</form></section>'+historyPanel;
 }
 function reportBoard(){
  if(me.role==='sales_employee')return salesEmployeeReportView();
