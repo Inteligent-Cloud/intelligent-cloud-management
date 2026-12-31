@@ -566,7 +566,7 @@ def handle(d,e):
   audit(d,u,'sales_followup_updated',u['id'],customer_name)
   return response(200,{'ok':True})
 
- if path=='/api/report-requests':
+ if path=='/api/report-requests' or path.startswith('/api/report-requests/'):
   if method=='GET':
    if u['role']=='ceo':
     rows=d.all('SELECT rr.*,s.name AS sender_name,r.name AS recipient_name FROM report_requests rr JOIN users s ON s.id=rr.sender_id LEFT JOIN users r ON r.id=rr.recipient_id WHERE rr.sender_id=? ORDER BY rr.created DESC',(u['id'],))
