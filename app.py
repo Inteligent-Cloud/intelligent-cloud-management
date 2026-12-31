@@ -573,6 +573,14 @@ def handle(d,e):
    else:
     rows=d.all('SELECT rr.*,s.name AS sender_name,r.name AS recipient_name FROM report_requests rr JOIN users s ON s.id=rr.sender_id LEFT JOIN users r ON r.id=rr.recipient_id WHERE rr.recipient_id=? OR rr.broadcast=1 ORDER BY rr.created DESC',(u['id'],))
    return response(200,rows)
+  if path.startswith('/api/report-requests/') and method=='DELETE':
+   if u['role']!='ceo':raise Error(403,'Only CEO can delete sent report requests.')
+   rid=path.rsplit('/',1)[-1]
+   old=d.one('SELECT id,message FROM report_requests WHERE id=? AND sender_id=?',(rid,u['id']))
+   if not old:raise Error(404,'Report request not found.')
+   d.q('DELETE FROM report_requests WHERE id=? AND sender_id=?',(rid,u['id']))
+   audit(d,u,'report_request_deleted',rid,old['message'])
+   return response(200,{'ok':True})
   if method=='POST':
    if u['role']!='ceo':raise Error(403,'Only CEO can send report requests.')
    b=body(e);message=strfield(b.get('message',''),3000)
