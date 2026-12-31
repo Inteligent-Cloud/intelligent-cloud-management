@@ -142,7 +142,7 @@ const arText = {
  "Location":"المكان","Actions":"الإجراءات",
  "Edit":"تعديل","Delete":"حذف","New appointment":"موعد جديد","New meeting":"اجتماع جديد","Meeting time":"وقت الاجتماع","Meeting location":"مكان الاجتماع","No meetings scheduled for this day.":"لا توجد اجتماعات مجدولة لهذا اليوم.",
  "No personal appointments scheduled.":"لا توجد مواعيد شخصية حالياً.",
- "Refresh":"تحديث","Sign out":"تسجيل الخروج","Send to employee":"إرسال لموظف","Send to everyone":"إرسال طلب للجميع","Choose employee":"اختر الموظف","Write the report request":"اكتب رسالة طلب التقرير","No report requests yet.":"لا توجد طلبات تقارير حتى الآن.","Main":"القائمة الرئيسية",
+ "Refresh":"تحديث","Sign out":"تسجيل الخروج","Send to employee":"إرسال لموظف","Send to everyone":"إرسال طلب للجميع","Choose employee":"اختر الموظف","Write the report request":"اكتب رسالة طلب التقرير","No report requests yet.":"لا توجد طلبات تقارير حتى الآن.","Send a report request to one employee":"إرسال طلب تقرير لموظف محدد","Send a report request to everyone":"إرسال طلب تقرير للجميع","Previously sent requests":"الطلبات المرسلة سابقاً","Employee":"الموظف","Message":"الرسالة","Send request":"إرسال الطلب","Send request to everyone":"إرسال طلب للجميع","Recipient":"المستلم","Sent":"تاريخ الإرسال","All employees":"جميع الموظفين","Individual report request":"طلب تقرير لموظف محدد","Request sent to everyone":"طلب تقرير مرسل للجميع","From:":"من:","Main":"القائمة الرئيسية",
  "Management workspace":"مساحة الإدارة","Employee workspace":"مساحة الموظف",
  "CEO Command Center":"مركز تحكم المدير التنفيذي",
  "Good day, ":"مرحباً، ","Hello, ":"أهلاً، ",
