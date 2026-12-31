@@ -32,6 +32,17 @@ class Tests(unittest.TestCase):
   sid=user('sales1','sales_employee',app.UNITS[1]);mid=user('salesmgr','sales_manager',app.UNITS[1]);cid=user('cloud1','cloud_engineer',app.UNITS[2]);aid=user('accountant1','accountant',app.UNITS[0])
   sales=Client();self.assertEqual(sales.signin('sales1','Temporary-123456!')[0],200)
   self.assertEqual(sales.change('Temporary-123456!','Sales-New-123456!')[0],200)
+  request_status,request_result=ceo.call('report-requests','POST',{'recipient_id':sid,'message':'Please submit your daily report.'})
+  self.assertEqual(request_status,201,request_result)
+  inbox_status,inbox=sales.call('report-requests')
+  self.assertEqual(inbox_status,200)
+  self.assertEqual(len(inbox),1)
+  self.assertEqual(inbox[0]['message'],'Please submit your daily report.')
+  broadcast_status,broadcast=ceo.call('report-requests','POST',{'broadcast':True,'message':'All staff: submit your weekly report.'})
+  self.assertEqual(broadcast_status,201,broadcast)
+  self.assertEqual(len(sales.call('report-requests')[1]),2)
+  self.assertEqual(sales.call('report-requests','POST',{'message':'Unauthorized'} )[0],403)
+
   report_date=app.datetime.datetime.now(app.datetime.timezone(app.datetime.timedelta(hours=3))).date().isoformat()
   report={'report_date':report_date,'new_customers':4,'calls':12,'meetings':2,'pricing_requests':3,'quotations_sent':1,'purchase_orders':2,'opportunity_value':25000,'lost_deal_reasons':'Price was above the customer budget.'}
   self.assertEqual(sales.call('daily-sales','POST',report)[0],200)
