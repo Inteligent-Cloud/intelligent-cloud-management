@@ -94,6 +94,8 @@ SCHEMA=[
 """CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),csrf TEXT NOT NULL,expires BIGINT NOT NULL)""",
 """CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,category TEXT NOT NULL,unit TEXT NOT NULL,title TEXT NOT NULL,status TEXT NOT NULL,due TEXT NOT NULL,owner_id TEXT NOT NULL REFERENCES users(id),assigned_id TEXT REFERENCES users(id),payload TEXT NOT NULL,created TEXT NOT NULL,updated TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1)""",
 """CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,entity TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL)""",
+"""CREATE TABLE IF NOT EXISTS report_requests(id TEXT PRIMARY KEY,sender_id TEXT NOT NULL REFERENCES users(id),recipient_id TEXT REFERENCES users(id) ON DELETE CASCADE,broadcast INTEGER NOT NULL DEFAULT 0,message TEXT NOT NULL,created TEXT NOT NULL)""",
+"""CREATE INDEX IF NOT EXISTS report_requests_recipient_created ON report_requests(recipient_id,created)""",
 """CREATE TABLE IF NOT EXISTS personal_meetings(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL REFERENCES users(id),title TEXT NOT NULL,meeting_date TEXT NOT NULL,meeting_time TEXT NOT NULL,location TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',created TEXT NOT NULL,updated TEXT NOT NULL)""",
 """CREATE INDEX IF NOT EXISTS personal_meetings_owner_date ON personal_meetings(owner_id,meeting_date,meeting_time)""",
 """CREATE INDEX IF NOT EXISTS records_unit_category ON records(unit,category)""",
@@ -563,6 +565,34 @@ def handle(d,e):
   stamp=iso();d.q('UPDATE sales_followups SET customer_name=?,followup_at=?,notes=?,updated=? WHERE id=?',(customer_name,followup_at,notes,stamp,fid))
   audit(d,u,'sales_followup_updated',u['id'],customer_name)
   return response(200,{'ok':True})
+
+ if path=='/api/report-requests':
+  if method=='GET':
+   if u['role']=='ceo':
+    rows=d.all('SELECT rr.*,s.name AS sender_name,r.name AS recipient_name FROM report_requests rr JOIN users s ON s.id=rr.sender_id LEFT JOIN users r ON r.id=rr.recipient_id WHERE rr.sender_id=? ORDER BY rr.created DESC',(u['id'],))
+   else:
+    rows=d.all('SELECT rr.*,s.name AS sender_name,r.name AS recipient_name FROM report_requests rr JOIN users s ON s.id=rr.sender_id LEFT JOIN users r ON r.id=rr.recipient_id WHERE rr.recipient_id=? OR rr.broadcast=1 ORDER BY rr.created DESC',(u['id'],))
+   return response(200,rows)
+  if method=='POST':
+   if u['role']!='ceo':raise Error(403,'Only CEO can send report requests.')
+   b=body(e);message=strfield(b.get('message',''),3000)
+   if not message:raise Error(400,'Write the report request message.')
+   broadcast=b.get('broadcast') is True
+   target=b.get('recipient_id')
+   if broadcast:
+    count=d.one("SELECT COUNT(*) AS n FROM users WHERE active=1 AND role<>'ceo'")['n']
+    if not count:raise Error(400,'No active employees to notify.')
+    rid=str(uuid.uuid4());stamp=iso()
+    d.q('INSERT INTO report_requests(id,sender_id,recipient_id,broadcast,message,created) VALUES(?,?,?,?,?,?)',(rid,u['id'],None,1,message,stamp))
+    audit(d,u,'report_request_broadcast',rid,str(count)+' employees')
+    return response(201,{'id':rid,'recipients':count})
+   recipient=d.one('SELECT id,role,active FROM users WHERE id=?',(target,)) if isinstance(target,str) else None
+   if not recipient or not recipient['active'] or recipient['role']=='ceo':raise Error(400,'Choose an active employee.')
+   rid=str(uuid.uuid4());stamp=iso()
+   d.q('INSERT INTO report_requests(id,sender_id,recipient_id,broadcast,message,created) VALUES(?,?,?,?,?,?)',(rid,u['id'],recipient['id'],0,message,stamp))
+   audit(d,u,'report_request_sent',rid,recipient['id'])
+   return response(201,{'id':rid,'recipients':1})
+  raise Error(405,'Method not allowed.')
  if path=='/api/directory' and method=='GET':
   people=d.all('SELECT id,name,unit,role,active FROM users WHERE active=1')
   if u['role'] not in {'ceo','deputy'}:people=[p for p in people if p['unit']==u['unit'] and p['role']!='ceo' or p['id']==u['id']]
@@ -663,6 +693,7 @@ def handle(d,e):
   for table,col in [('daily_reports','author'),('daily_sales_reports','employee_id'),('sales_followups','employee_id')]:
    d.q(f'DELETE FROM {table} WHERE {col}=?',(rid,))
   d.q('DELETE FROM personal_meetings WHERE owner_id=?',(rid,))
+  d.q('DELETE FROM report_requests WHERE recipient_id=?',(rid,))
   # Preserve uploaded finance PDFs while removing their uploader reference.
   d.q('UPDATE khaled_finance_reports SET created_by=? WHERE created_by=?',(u['id'],rid))
   d.q('DELETE FROM sessions WHERE user_id=?',(rid,))
